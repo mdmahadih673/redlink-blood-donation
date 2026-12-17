@@ -9,7 +9,11 @@ export async function connectToMongoDB() {
     console.log("You successfully connected to MongoDB!");
     return client;
   } catch (err) {
-    console.dir(err);
+    console.error("Failed to connect to MongoDB:", err);
+    throw err;
   }
 }
 
+const usersSchema = client.db(process.env.MONGODB_NAME as string);
+
+export default usersSchema;

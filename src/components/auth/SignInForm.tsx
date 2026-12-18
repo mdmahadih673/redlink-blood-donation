@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import {
   authAlertVariants,
@@ -40,16 +41,20 @@ export function SignInForm() {
       });
 
       if (error) {
-        setErrorMessage(
-          error.message || "Invalid email or password. Please try again."
-        );
+        const msg =
+          error.message || "Invalid email or password. Please try again.";
+        setErrorMessage(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success("Signed in successfully");
       router.push("/");
       router.refresh();
     } catch {
-      setErrorMessage("Unable to connect to the server. Please try again.");
+      const msg = "Unable to connect to the server. Please try again.";
+      setErrorMessage(msg);
+      toast.error(msg);
     } finally {
       setIsSubmitting(false);
     }

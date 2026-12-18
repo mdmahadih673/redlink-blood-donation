@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
 import {
@@ -126,30 +127,35 @@ export function SignUpForm() {
         name: values.name,
         email: values.email,
         password: values.password,
-        image: avatarPreview ?? undefined,
         bloodGroup: values.bloodGroup,
         district: values.district,
         upazila: values.upazila,
+        image: avatarPreview ?? "",
       };
 
-      const { error } = await authClient.signUp.email(
-        payload as Parameters<typeof authClient.signUp.email>[0]
-      );
+      const { error } = await authClient.signUp.email(payload);
 
       if (error) {
-        setServerError(
-          error.message || "Unable to create account. Please try again."
-        );
+        const msg =
+          error.message ||
+          error.statusText ||
+          (error.code ? `Registration failed (${error.code})` : null) ||
+          "Unable to create account. Please try again.";
+        setServerError(msg);
+        toast.error(msg);
         return;
       }
 
+      toast.success("Account created successfully");
       setIsSuccess(true);
       setTimeout(() => {
         router.push("/");
         router.refresh();
       }, 1200);
     } catch {
-      setServerError("Unable to connect to the server. Please try again.");
+      const msg = "Unable to connect to the server. Please try again.";
+      setServerError(msg);
+      toast.error(msg);
     }
   };
 

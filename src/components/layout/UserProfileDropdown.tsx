@@ -11,12 +11,7 @@ import {
   User,
 } from "lucide-react";
 import { LIQUID_EASE, LiquidHoverLayer } from "./LiquidHoverLayer";
-
-export interface NavbarUser {
-  name?: string | null;
-  email?: string | null;
-  image?: string | null;
-}
+import type { NavbarUser } from "@/types/user";
 
 interface UserProfileDropdownProps {
   user: NavbarUser;
@@ -179,7 +174,7 @@ export function UserProfileDropdown({
             {/* Navigation Items */}
             <div className="space-y-0.5">
               <Link
-                href="/dashboard/profile"
+                href="/profile"
                 role="menuitem"
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"

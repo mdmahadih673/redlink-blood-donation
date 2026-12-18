@@ -220,7 +220,7 @@ export function Navbar({ visible = true }: NavbarProps) {
                     </div>
                   </div>
                   <Link
-                    href="/dashboard/profile"
+                    href="/profile"
                     onClick={() => setMobileOpen(false)}
                     className="inline-flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
                   >

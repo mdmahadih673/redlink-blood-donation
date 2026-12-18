@@ -1,15 +1,5 @@
-export const BLOOD_GROUPS = [
-  "A+",
-  "A-",
-  "B+",
-  "B-",
-  "AB+",
-  "AB-",
-  "O+",
-  "O-",
-] as const;
-
-export type BloodGroup = (typeof BLOOD_GROUPS)[number];
+export { BLOOD_GROUPS } from "@/types/donor";
+export type { BloodGroup } from "@/types/donor";
 
 export const DISTRICT_UPAZILAS: Record<string, readonly string[]> = districtUpazilas;
 

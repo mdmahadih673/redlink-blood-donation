@@ -24,6 +24,7 @@ export function NavigationItem({ href, label, isActive }: NavigationItemProps) {
     <div className="relative">
       <MotionLink
         href={href}
+        tabIndex={0}
         onPointerEnter={() => setIsHovered(true)}
         onPointerLeave={() => setIsHovered(false)}
         onFocus={() => setIsFocused(true)}

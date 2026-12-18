@@ -30,3 +30,4 @@ export interface User {
 }
 
 export const userSchema = db.collection<User>("users");
+

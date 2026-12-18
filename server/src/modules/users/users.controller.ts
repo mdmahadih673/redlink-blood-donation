@@ -12,5 +12,6 @@ const allUsers = async (req: Request, res: Response) => {
         });
     }
 }
+
 export default { allUsers
 }

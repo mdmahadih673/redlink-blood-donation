@@ -46,18 +46,15 @@ export const auth = betterAuth({
       },
       bloodGroup: {
         type: "string",
-        required: false,
-        defaultValue: "",
+        required: true,
       },
       district: {
         type: "string",
-        required: false,
-        defaultValue: "",
+        required: true,
       },
       upazila: {
         type: "string",
-        required: false,
-        defaultValue: "",
+        required: true,
       },
     },
   },

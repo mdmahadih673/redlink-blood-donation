@@ -96,3 +96,14 @@ export const updateUserRoleSchema = z.object({
     error: "Role must be 'donor', 'volunteer', or 'admin'",
   }),
 });
+
+export const adminListQuerySchema = z.object({
+  search: z.string().trim().min(1).optional(),
+  status: z.string().trim().min(1).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export const updateDonationRequestStatusSchema = z.object({
+  status: z.enum(["pending", "approved", "rejected", "done", "cancelled"]),
+}).strict();

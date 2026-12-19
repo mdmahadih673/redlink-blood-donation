@@ -19,6 +19,16 @@ adminRouter.patch(
   requireAdmin,
   adminController.updateUserStatus
 );
+
+adminRouter.get("/recent-users", requireAuth, requireAdmin, adminController.getRecentUsers);
+adminRouter.get("/recent-requests", requireAuth, requireAdmin, adminController.getRecentRequests);
+adminRouter.get("/donation-requests", requireAuth, requireAdmin, adminController.getDonationRequests);
+adminRouter.get("/donation-requests/:id", requireAuth, requireAdmin, adminController.getDonationRequestById);
+adminRouter.patch("/donation-requests/:id/status", requireAuth, requireAdmin, adminController.updateDonationRequestStatus);
+adminRouter.delete("/donation-requests/:id", requireAuth, requireAdmin, adminController.removeDonationRequest);
+adminRouter.get("/fundings", requireAuth, requireAdmin, adminController.getFundings);
+adminRouter.get("/payments", requireAuth, requireAdmin, adminController.getPayments);
+adminRouter.get("/payments/:id", requireAuth, requireAdmin, adminController.getPaymentById);
 adminRouter.patch(
   "/users/:id/role",
   requireAuth,

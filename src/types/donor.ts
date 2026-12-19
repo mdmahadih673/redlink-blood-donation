@@ -2,12 +2,12 @@ export const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] a
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
 
 export interface DonorProfile {
-  bloodGroup: BloodGroup;
-  district: string;
-  upazila: string;
-  lastDonationDate: string | null;
-  donationAvailability: boolean;
-  temporaryDeferralUntil: string | null;
-  medicalHistory: string | null;
-  emergencyContact: string | null;
+  bloodGroup?: BloodGroup | null;
+  district?: string;
+  upazila?: string;
+  lastDonationDate?: string | null;
+  donationAvailability?: boolean | null;
+  temporaryDeferralUntil?: string | null;
+  medicalHistory?: string | null;
+  emergencyContact?: string | null;
 }

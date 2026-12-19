@@ -3,8 +3,9 @@ import { inferAdditionalFields } from "better-auth/client/plugins";
 import type { auth } from "./auth";
 
 export const authClient = createAuthClient({
-    // Keep auth and profile API requests on the Express server that owns Better Auth.
-    baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000",
+    // Next.js handles Better Auth requests using its existing server configuration.
+    baseURL: typeof window === "undefined" ? "http://localhost:3000" : window.location.origin,
+    basePath: "/api/auth",
     fetchOptions: { credentials: "include" },
     plugins: [inferAdditionalFields<typeof auth>()],
 })

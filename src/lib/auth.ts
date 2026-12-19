@@ -17,6 +17,7 @@ export const auth = betterAuth({
     },
     database: mongodbAdapter(db, {
         client,
+        usePlural: true,
     }),
     user: {
         additionalFields: {

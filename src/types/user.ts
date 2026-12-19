@@ -7,9 +7,9 @@ export interface Profile extends DonorProfile {
   id: string;
   name: string;
   email: string;
-  image: string | null;
-  role: UserRole;
-  status: UserStatus;
+  image?: string | null;
+  role?: UserRole;
+  status?: UserStatus;
   createdAt: string;
 }
 

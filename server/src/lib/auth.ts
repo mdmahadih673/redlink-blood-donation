@@ -56,6 +56,36 @@ export const auth = betterAuth({
         type: "string",
         required: true,
       },
+      lastDonationDate: {
+        type: "date",
+        required: false,
+        defaultValue: null,
+        input: false,
+      },
+      medicalHistory: {
+        type: "string",
+        required: false,
+        defaultValue: null,
+        input: false,
+      },
+      donationAvailability: {
+        type: "boolean",
+        required: false,
+        defaultValue: true,
+        input: false,
+      },
+      temporaryDeferralUntil: {
+        type: "date",
+        required: false,
+        defaultValue: null,
+        input: false,
+      },
+      emergencyContact: {
+        type: "string",
+        required: false,
+        defaultValue: null,
+        input: false,
+      },
     },
   },
   databaseHooks: {

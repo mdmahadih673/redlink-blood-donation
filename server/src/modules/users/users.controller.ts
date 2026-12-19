@@ -1,5 +1,6 @@
 import { Request, Response } from "express";
-import { loadUsers } from "./users.service.js";
+import { updateOwnProfileSchema } from "./users.model.js";
+import { loadUsers, updateOwnUserProfile } from "./users.service.js";
 
 const allUsers = async (req: Request, res: Response) => {
     try {
@@ -13,5 +14,82 @@ const allUsers = async (req: Request, res: Response) => {
     }
 }
 
-export default { allUsers
-}
+const getOwnProfile = async (req: Request, res: Response) => {
+    const user = req.user;
+    if (!user) {
+        res.status(401).json({ success: false, message: "Authentication required" });
+        return;
+    }
+
+    res.status(200).json({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        image: user.image,
+        role: user.role,
+        status: user.status,
+        bloodGroup: user.bloodGroup,
+        district: user.district,
+        upazila: user.upazila,
+        lastDonationDate: user.lastDonationDate,
+        donationAvailability: user.donationAvailability,
+        temporaryDeferralUntil: user.temporaryDeferralUntil,
+        medicalHistory: user.medicalHistory,
+        emergencyContact: user.emergencyContact,
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+    });
+};
+
+const updateOwnProfile = async (req: Request, res: Response) => {
+    const userId = req.user?.id;
+    if (!userId) {
+        res.status(401).json({ success: false, message: "Authentication required" });
+        return;
+    }
+
+    const parsed = updateOwnProfileSchema.safeParse(req.body);
+    if (!parsed.success) {
+        res.status(400).json({
+            success: false,
+            message: parsed.error.issues[0]?.message ?? "Invalid profile data",
+            errors: parsed.error.issues,
+        });
+        return;
+    }
+
+    try {
+        const user = await updateOwnUserProfile(userId, parsed.data);
+        if (!user) {
+            res.status(404).json({ success: false, message: "User not found" });
+            return;
+        }
+        res.status(200).json({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            image: user.image ?? null,
+            role: user.role,
+            status: user.status,
+            bloodGroup: user.bloodGroup,
+            district: user.district,
+            upazila: user.upazila,
+            lastDonationDate: user.lastDonationDate ?? null,
+            medicalHistory: user.medicalHistory ?? null,
+            donationAvailability: user.donationAvailability ?? true,
+            temporaryDeferralUntil: user.temporaryDeferralUntil ?? null,
+            emergencyContact: user.emergencyContact ?? null,
+            createdAt: user.createdAt,
+            updatedAt: user.updatedAt,
+        });
+    } catch (error) {
+        if (error instanceof Error && error.message.startsWith("Donation availability can be enabled on or after")) {
+            res.status(400).json({ success: false, message: error.message });
+            return;
+        }
+        console.error("Failed to update own profile:", error);
+        res.status(500).json({ success: false, message: "Failed to update profile" });
+    }
+};
+
+export default { allUsers, getOwnProfile, updateOwnProfile };

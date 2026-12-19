@@ -63,7 +63,16 @@ export interface UpdateUserRolePayload {
 
 const USER_ROLES = ["donor", "volunteer", "admin"] as const;
 const USER_STATUSES = ["active", "blocked"] as const;
-const BLOOD_GROUPS = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"] as const;
+const BLOOD_GROUPS = [
+  "A+",
+  "A-",
+  "B+",
+  "B-",
+  "AB+",
+  "AB-",
+  "O+",
+  "O-",
+] as const;
 
 export const objectIdParamSchema = z.object({
   id: z
@@ -104,6 +113,8 @@ export const adminListQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
-export const updateDonationRequestStatusSchema = z.object({
-  status: z.enum(["pending", "approved", "rejected", "done", "cancelled"]),
-}).strict();
+export const updateDonationRequestStatusSchema = z
+  .object({
+    status: z.enum(["pending", "approved", "rejected", "done", "cancelled"]),
+  })
+  .strict();

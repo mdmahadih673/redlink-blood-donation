@@ -7,14 +7,7 @@ export type UserRole = "donor" | "volunteer" | "admin";
 export type UserStatus = "active" | "blocked";
 
 export type BloodGroup =
-  | "A+"
-  | "A-"
-  | "B+"
-  | "B-"
-  | "AB+"
-  | "AB-"
-  | "O+"
-  | "O-";
+  "A+" | "A-" | "B+" | "B-" | "AB+" | "AB-" | "O+" | "O-";
 
 export interface User {
   id: string;
@@ -37,26 +30,41 @@ export interface User {
 
 export const userSchema = db.collection<User>("users");
 
-export const updateOwnProfileSchema = z.object({
-  name: z.string().trim().min(2).max(100).optional(),
-  image: z.string().max(2_800_000).nullable().optional(),
-  bloodGroup: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional(),
-  district: z.string().trim().min(1).max(100).optional(),
-  upazila: z.string().trim().min(1).max(100).optional(),
-  lastDonationDate: z.preprocess(
-    (value) => value === null || value === undefined ? value : typeof value === "string" ? new Date(value) : value,
-    z.date().nullable().optional()
-  ),
-  medicalHistory: z.string().trim().max(5000).nullable().optional(),
-  donationAvailability: z.boolean().optional(),
-  temporaryDeferralUntil: z.preprocess(
-    (value) => value === null || value === undefined ? value : typeof value === "string" ? new Date(value) : value,
-    z.date().nullable().optional()
-  ),
-  emergencyContact: z.string().trim().max(100).nullable().optional(),
-}).strict().refine((value) => Object.keys(value).length > 0, {
-  message: "At least one profile field must be provided",
-});
+export const updateOwnProfileSchema = z
+  .object({
+    name: z.string().trim().min(2).max(100).optional(),
+    image: z.string().max(2_800_000).nullable().optional(),
+    bloodGroup: z
+      .enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
+      .optional(),
+    district: z.string().trim().min(1).max(100).optional(),
+    upazila: z.string().trim().min(1).max(100).optional(),
+    lastDonationDate: z.preprocess(
+      (value) =>
+        value === null || value === undefined
+          ? value
+          : typeof value === "string"
+            ? new Date(value)
+            : value,
+      z.date().nullable().optional(),
+    ),
+    medicalHistory: z.string().trim().max(5000).nullable().optional(),
+    donationAvailability: z.boolean().optional(),
+    temporaryDeferralUntil: z.preprocess(
+      (value) =>
+        value === null || value === undefined
+          ? value
+          : typeof value === "string"
+            ? new Date(value)
+            : value,
+      z.date().nullable().optional(),
+    ),
+    emergencyContact: z.string().trim().max(100).nullable().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: "At least one profile field must be provided",
+  });
 
 export type UpdateOwnProfile = z.infer<typeof updateOwnProfileSchema>;
 
@@ -65,8 +73,11 @@ export function addCalendarMonths(date: Date, months: number): Date {
   const day = result.getDate();
   result.setDate(1);
   result.setMonth(result.getMonth() + months);
-  const lastDay = new Date(result.getFullYear(), result.getMonth() + 1, 0).getDate();
+  const lastDay = new Date(
+    result.getFullYear(),
+    result.getMonth() + 1,
+    0,
+  ).getDate();
   result.setDate(Math.min(day, lastDay));
   return result;
 }
-

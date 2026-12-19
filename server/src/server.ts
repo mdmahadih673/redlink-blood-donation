@@ -1,7 +1,6 @@
 import app from "./app.js";
 import { connectToMongoDB } from "./config/db.js";
 
-
 const port = 5000;
 
 async function startServer() {

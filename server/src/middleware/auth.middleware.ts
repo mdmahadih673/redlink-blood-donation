@@ -33,7 +33,7 @@ async function findUserById(userId: string): Promise<User | null> {
 export const requireAuth = async (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): Promise<void> => {
   try {
     const session = await auth.api.getSession({
@@ -79,7 +79,7 @@ export const requireAuth = async (
 export const requireAdmin = (
   req: Request,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ): void => {
   if (!req.user) {
     res.status(401).json({

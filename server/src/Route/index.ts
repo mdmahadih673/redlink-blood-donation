@@ -4,7 +4,7 @@ import { adminRouter } from "../modules/admin/admin.route.js";
 
 const router = Router();
 
-router.use('/users', usersRouter);
-router.use('/admin', adminRouter);
+router.use("/users", usersRouter);
+router.use("/admin", adminRouter);
 
 export default router;

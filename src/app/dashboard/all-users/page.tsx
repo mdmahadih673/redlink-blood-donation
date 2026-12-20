@@ -1,0 +1,284 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { LoaderCircle, Search, ShieldCheck, Users } from "lucide-react";
+import { toast } from "sonner";
+import type { UserRole, UserStatus } from "@/types/user";
+
+interface AdminUser {
+  id: string;
+  name: string;
+  email: string;
+  image: string | null;
+  role: UserRole;
+  status: UserStatus;
+  bloodGroup: string;
+  district: string;
+  upazila: string;
+}
+
+interface UserPage {
+  users: AdminUser[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+export default function UserManagementPage() {
+  const [data, setData] = useState<UserPage | null>(null);
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [savingId, setSavingId] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+
+    try {
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: "10",
+      });
+
+      if (query.trim()) {
+        params.set("search", query.trim());
+      }
+
+      const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const response = await fetch(`${api}/api/v1/admin/users?${params}`, {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const body = await response.json();
+
+      if (!response.ok) {
+        throw new Error(body.message || "Unable to load users.");
+      }
+
+      setData(body);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to load users.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [page, query]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void load();
+    }, 0);
+
+    return () => window.clearTimeout(timer);
+  }, [load]);
+
+  const changeRole = async (user: AdminUser, role: UserRole) => {
+    if (user.role === role) {
+      return;
+    }
+
+    setSavingId(user.id);
+
+    try {
+      const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const response = await fetch(
+        `${api}/api/v1/admin/users/${user.id}/role`,
+        {
+          method: "PATCH",
+          credentials: "include",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ role }),
+        },
+      );
+      const body = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(body.message || "Unable to update user role.");
+      }
+
+      toast.success(`${user.name}'s role updated`);
+      await load();
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "Unable to update user role.",
+      );
+    } finally {
+      setSavingId(null);
+    }
+  };
+
+  return (
+    <section>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-[#DC2626]">People</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl">
+            User management
+          </h1>
+          <p className="mt-2 text-sm text-slate-500">
+            Review RedLink accounts and assign their platform role.
+          </p>
+        </div>
+
+        <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm font-medium text-slate-600 ring-1 ring-slate-200">
+          <Users className="h-4 w-4 text-[#DC2626]" />
+          {data?.pagination.total ?? "—"} users
+        </span>
+      </div>
+
+      <div className="mt-5 flex flex-wrap gap-3">
+        <label className="relative min-w-60 flex-1">
+          <span className="sr-only">Search name or email</span>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <input
+            value={query}
+            onChange={(event) => {
+              setPage(1);
+              setQuery(event.target.value);
+            }}
+            placeholder="Search name or email"
+            className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+          />
+        </label>
+      </div>
+
+      <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] text-left text-sm">
+            <thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
+              <tr>
+                <th className="px-4 py-3">User</th>
+                <th className="px-4 py-3">Blood group</th>
+                <th className="px-4 py-3">Location</th>
+                <th className="px-4 py-3">Status</th>
+                <th className="px-4 py-3">Role</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-4 py-12 text-center text-slate-500"
+                  >
+                    <LoaderCircle className="mx-auto h-5 w-5 animate-spin text-[#DC2626]" />
+                    Loading users…
+                  </td>
+                </tr>
+              ) : data?.users.length ? (
+                data.users.map((user) => (
+                  <tr key={user.id} className="transition hover:bg-slate-50/70">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        {user.image ? (
+                          <img
+                            src={user.image}
+                            alt=""
+                            className="h-9 w-9 rounded-full object-cover"
+                          />
+                        ) : (
+                          <span className="grid h-9 w-9 place-items-center rounded-full bg-[#FEF2F2] font-semibold text-[#DC2626]">
+                            {user.name.slice(0, 1).toUpperCase()}
+                          </span>
+                        )}
+                        <div>
+                          <p className="font-semibold text-[#0F172A]">
+                            {user.name}
+                          </p>
+                          <p className="text-xs text-slate-500">{user.email}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-[#B91C1C]">
+                      {user.bloodGroup || "—"}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600">
+                      {[user.upazila, user.district]
+                        .filter(Boolean)
+                        .join(", ") || "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                          user.status === "active"
+                            ? "bg-emerald-50 text-emerald-700"
+                            : "bg-rose-50 text-rose-700"
+                        }`}
+                      >
+                        {user.status}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3">
+                      <label className="sr-only" htmlFor={`role-${user.id}`}>
+                        Role for {user.name}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <select
+                          id={`role-${user.id}`}
+                          value={user.role}
+                          disabled={savingId === user.id}
+                          onChange={(event) =>
+                            void changeRole(
+                              user,
+                              event.target.value as UserRole,
+                            )
+                          }
+                          className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-sm capitalize text-slate-700 outline-none focus:border-[#DC2626] disabled:opacity-60"
+                        >
+                          <option value="donor">Donor</option>
+                          <option value="volunteer">Volunteer</option>
+                          <option value="admin">Admin</option>
+                        </select>
+                        {savingId === user.id ? (
+                          <LoaderCircle className="h-4 w-4 animate-spin text-[#DC2626]" />
+                        ) : (
+                          <ShieldCheck className="h-4 w-4 text-slate-300" />
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan={5}
+                    className="px-4 py-14 text-center text-sm text-slate-500"
+                  >
+                    No users found.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3">
+          <p className="text-xs text-slate-500">
+            Page {data?.pagination.page ?? page} of{" "}
+            {Math.max(data?.pagination.totalPages ?? 0, 1)}
+          </p>
+          <div className="flex gap-2">
+            <button
+              onClick={() => setPage((current) => Math.max(1, current - 1))}
+              disabled={page <= 1 || loading}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40"
+            >
+              Previous
+            </button>
+            <button
+              onClick={() => setPage((current) => current + 1)}
+              disabled={loading || page >= (data?.pagination.totalPages ?? 0)}
+              className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-40"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

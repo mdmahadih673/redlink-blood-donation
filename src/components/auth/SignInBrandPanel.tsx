@@ -93,7 +93,10 @@ export function SignInBrandPanel() {
           transition={{ duration: 0.45, delay: 0.52, ease: AUTH_EASE }}
           className="mt-6 flex items-center gap-2 text-xs font-medium text-[#475569] lg:mt-10"
         >
-          <ShieldCheck className="h-4 w-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+          <ShieldCheck
+            className="h-4 w-4 shrink-0 text-[#DC2626]"
+            aria-hidden="true"
+          />
           <span>Connecting donors with people who need them.</span>
         </motion.div>
       </aside>

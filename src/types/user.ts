@@ -13,7 +13,19 @@ export interface Profile extends DonorProfile {
   createdAt: string;
 }
 
-export type EditableProfile = Pick<Profile, "name" | "image" | "bloodGroup" | "district" | "upazila" | "lastDonationDate" | "donationAvailability" | "temporaryDeferralUntil" | "medicalHistory" | "emergencyContact">;
+export type EditableProfile = Pick<
+  Profile,
+  | "name"
+  | "image"
+  | "bloodGroup"
+  | "district"
+  | "upazila"
+  | "lastDonationDate"
+  | "donationAvailability"
+  | "temporaryDeferralUntil"
+  | "medicalHistory"
+  | "emergencyContact"
+>;
 
 export interface NavbarUser {
   name?: string | null;

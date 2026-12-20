@@ -70,8 +70,13 @@ export function Navbar({ visible = true }: NavbarProps) {
           <LiquidHoverLayer engaged={brandEngaged}>
             <motion.span
               aria-hidden="true"
-              animate={{ backgroundColor: brandEngaged ? "#FEE2E2" : "#FEF2F2" }}
-              transition={{ duration: reduceMotion ? 0.14 : 1.5, ease: [0.42, 0, 0.18, 1] }}
+              animate={{
+                backgroundColor: brandEngaged ? "#FEE2E2" : "#FEF2F2",
+              }}
+              transition={{
+                duration: reduceMotion ? 0.14 : 1.5,
+                ease: [0.42, 0, 0.18, 1],
+              }}
               className="pointer-events-none absolute left-1.5 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg border border-[#FECACA]"
             />
           </LiquidHoverLayer>
@@ -157,10 +162,16 @@ export function Navbar({ visible = true }: NavbarProps) {
           type="button"
           onClick={() => setMobileOpen((prev) => !prev)}
           aria-expanded={mobileOpen}
-          aria-label={mobileOpen ? "Close navigation menu" : "Open navigation menu"}
+          aria-label={
+            mobileOpen ? "Close navigation menu" : "Open navigation menu"
+          }
           className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-[#E2E8F0] text-[#0F172A] transition-colors hover:bg-[#F8FAFC] md:hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? (
+            <X className="h-5 w-5" />
+          ) : (
+            <Menu className="h-5 w-5" />
+          )}
         </button>
       </div>
 
@@ -224,7 +235,10 @@ export function Navbar({ visible = true }: NavbarProps) {
                     onClick={() => setMobileOpen(false)}
                     className="inline-flex h-10 w-full items-center gap-2.5 rounded-md px-3 text-sm font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
                   >
-                    <User className="h-4 w-4 text-[#64748B]" aria-hidden="true" />
+                    <User
+                      className="h-4 w-4 text-[#64748B]"
+                      aria-hidden="true"
+                    />
                     My Profile
                   </Link>
                   <Link
@@ -246,7 +260,10 @@ export function Navbar({ visible = true }: NavbarProps) {
                   >
                     {isSigningOut ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                        <Loader2
+                          className="h-4 w-4 animate-spin"
+                          aria-hidden="true"
+                        />
                         Signing Out...
                       </>
                     ) : (

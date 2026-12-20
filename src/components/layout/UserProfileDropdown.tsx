@@ -83,9 +83,7 @@ export function UserProfileDropdown({
         aria-expanded={open}
         aria-haspopup="menu"
         className={`relative inline-flex h-10 items-center gap-2.5 overflow-hidden rounded-full border bg-white pl-1.5 pr-3 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] ${
-          engaged
-            ? "border-[#B91C1C]"
-            : "border-[#E2E8F0] text-[#0F172A]"
+          engaged ? "border-[#B91C1C]" : "border-[#E2E8F0] text-[#0F172A]"
         }`}
       >
         <LiquidHoverLayer engaged={engaged} />
@@ -164,7 +162,9 @@ export function UserProfileDropdown({
                   {displayName}
                 </p>
                 {user.email && (
-                  <p className="truncate text-xs text-[#64748B]">{user.email}</p>
+                  <p className="truncate text-xs text-[#64748B]">
+                    {user.email}
+                  </p>
                 )}
               </div>
             </div>
@@ -211,7 +211,10 @@ export function UserProfileDropdown({
             >
               {isSigningOut ? (
                 <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  <Loader2
+                    className="h-4 w-4 animate-spin"
+                    aria-hidden="true"
+                  />
                   Signing Out...
                 </>
               ) : (

@@ -34,7 +34,7 @@ export function NavigationItem({ href, label, isActive }: NavigationItemProps) {
         className={`relative inline-flex items-center justify-center overflow-hidden rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-1 ${
           isActive && !engaged
             ? "bg-[#FEF2F2] text-[#DC2626] ring-1 ring-[#FECACA]"
-          : engaged
+            : engaged
               ? "ring-1 ring-[#B91C1C]"
               : "text-[#0F172A]"
         }`}
@@ -44,7 +44,9 @@ export function NavigationItem({ href, label, isActive }: NavigationItemProps) {
         {/* Label with subtle upward micro-interaction */}
         <motion.span
           animate={{ y: engaged && !shouldReduceMotion ? -1.5 : 0 }}
-          style={{ color: engaged ? "#FFFFFF" : isActive ? "#DC2626" : "#0F172A" }}
+          style={{
+            color: engaged ? "#FFFFFF" : isActive ? "#DC2626" : "#0F172A",
+          }}
           transition={{
             y: { duration: 0.7, ease: LIQUID_EASE },
             color: {

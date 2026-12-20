@@ -51,9 +51,7 @@ export function HeroSection({ onReveal }: HeroSectionProps) {
   };
 
   return (
-    <section
-      className="redlink-home relative isolate flex min-h-[100svh] w-full items-center overflow-hidden bg-white text-[#0F172A]"
-    >
+    <section className="redlink-home relative isolate flex min-h-[100svh] w-full items-center overflow-hidden bg-white text-[#0F172A]">
       <video
         ref={videoRef}
         className={`absolute inset-0 z-0 h-full w-full object-cover transition-opacity duration-500 ease-out ${videoVisible ? "opacity-100" : "opacity-0"}`}
@@ -99,7 +97,8 @@ export function HeroSection({ onReveal }: HeroSectionProps) {
               revealed ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
             }`}
           >
-            Your one donation can bring hope to someone in need. Join our community of donors and help save lives.
+            Your one donation can bring hope to someone in need. Join our
+            community of donors and help save lives.
           </p>
 
           <div

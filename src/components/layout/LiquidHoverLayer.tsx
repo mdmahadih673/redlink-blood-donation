@@ -82,7 +82,11 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
               className="absolute bottom-1 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full border border-[#FCA5A5]"
               initial={{ scale: 0.3, opacity: 0 }}
               animate={{ scale: [0.3, 2.5], opacity: [0, 0.8, 0] }}
-              transition={{ duration: 0.5, delay: 1.5, ease: [0.42, 0, 0.18, 1] }}
+              transition={{
+                duration: 0.5,
+                delay: 1.5,
+                ease: [0.42, 0, 0.18, 1],
+              }}
             />
 
             {/* Stage 2: 3 Tiny Splash Particles */}
@@ -112,7 +116,11 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
               className="absolute inset-0 h-full w-full"
               initial={{ opacity: 0 }}
               animate={{ opacity: [0, 0.32, 0] }}
-              transition={{ duration: 0.5, delay: 1.5, ease: [0.42, 0, 0.18, 1] }}
+              transition={{
+                duration: 0.5,
+                delay: 1.5,
+                ease: [0.42, 0, 0.18, 1],
+              }}
             >
               <path
                 d="M40 28 L36 18 L43 13 L38 4 M36 18 L28 13 M43 13 L51 9"

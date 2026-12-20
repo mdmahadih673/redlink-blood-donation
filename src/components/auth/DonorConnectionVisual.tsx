@@ -142,7 +142,14 @@ export function DonorConnectionVisual() {
             },
           }}
         >
-          <circle cx="120" cy="56" r="16" fill="#FFFFFF" stroke="#E2E8F0" strokeWidth="1" />
+          <circle
+            cx="120"
+            cy="56"
+            r="16"
+            fill="#FFFFFF"
+            stroke="#E2E8F0"
+            strokeWidth="1"
+          />
           <path
             d="M120 43C120 43 111.5 52.8 111.5 58.6C111.5 63.29 115.31 67.1 120 67.1C124.69 67.1 128.5 63.29 128.5 58.6C128.5 52.8 120 43 120 43Z"
             fill="#DC2626"

@@ -1,6 +1,14 @@
 import { ObjectId } from "mongodb";
 import { z } from "zod";
 import type { BloodGroup, UserRole, UserStatus } from "../users/users.model.js";
+import {
+  DONATION_REQUEST_STATUSES,
+  isValidDonationRequestTransition,
+  type DonationRequestStatus,
+} from "../donation-requests/donation-requests.model.js";
+
+export { isValidDonationRequestTransition };
+export type AdminDonationRequestStatus = DonationRequestStatus;
 
 export interface AdminDashboardStats {
   totalUsers: number;
@@ -106,13 +114,7 @@ export const updateUserRoleSchema = z.object({
   }),
 });
 
-const DONATION_STATUSES = [
-  "pending",
-  "inprogress",
-  "done",
-  "canceled",
-] as const;
-export type AdminDonationRequestStatus = (typeof DONATION_STATUSES)[number];
+const DONATION_STATUSES = DONATION_REQUEST_STATUSES;
 const PAYMENT_STATUSES = [
   "pending",
   "processing",
@@ -121,13 +123,6 @@ const PAYMENT_STATUSES = [
   "canceled",
   "refunded",
 ] as const;
-
-export const isValidDonationRequestTransition = (
-  current: AdminDonationRequestStatus,
-  next: AdminDonationRequestStatus,
-): boolean =>
-  (current === "pending" && next === "inprogress") ||
-  (current === "inprogress" && (next === "done" || next === "canceled"));
 
 export const adminDonationRequestsQuerySchema = z.object({
   search: z.string().trim().min(1).optional(),

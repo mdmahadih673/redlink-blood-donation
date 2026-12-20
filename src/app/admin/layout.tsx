@@ -12,6 +12,8 @@ import {
   CreditCard,
   LayoutDashboard,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   Users,
   ClipboardList,
@@ -50,6 +52,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   const reduceMotion = useReducedMotion();
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const activeLabel =
@@ -57,7 +60,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   const transition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
-  const links = (items: typeof nav) =>
+  const links = (items: typeof nav, compact: boolean) =>
     items.map(({ href, label, icon: Icon }) => {
       const active =
         path === href ||
@@ -67,7 +70,8 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           key={href}
           href={href}
           onClick={() => setMobileOpen(false)}
-          className={`relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition ${active ? "text-[#B91C1C]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
+          title={compact ? label : undefined}
+          className={`relative flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium transition ${compact ? "justify-center px-2" : "px-3"} ${active ? "text-[#B91C1C]" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"}`}
         >
           <AnimatePresence>
             {active && (
@@ -79,20 +83,28 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             )}
           </AnimatePresence>
           <Icon className="relative z-10 h-[18px] w-[18px]" />
-          <span className="relative z-10">{label}</span>
-          {active && (
+          <span className={`relative z-10 ${compact ? "sr-only" : ""}`}>
+            {label}
+          </span>
+          {active && !compact && (
             <span className="relative z-10 ml-auto h-1.5 w-1.5 rounded-full bg-[#DC2626]" />
           )}
         </Link>
       );
     });
-  const sidebar = (
-    <aside className="flex h-full w-[264px] shrink-0 flex-col border-r border-slate-200/80 bg-white px-4 pb-4 pt-5">
-      <Link href="/" className="flex items-center gap-3 px-2 pb-6">
+  const sidebar = (compact = false) => (
+    <aside
+      className={`flex h-full w-[264px] shrink-0 flex-col border-r border-slate-200/80 bg-white pb-4 pt-5 transition-[width] duration-200 ease-out ${compact ? "md:w-[76px] md:px-2" : "px-4"}`}
+    >
+      <Link
+        href="/"
+        title={compact ? "RedLink administration" : undefined}
+        className={`flex items-center gap-3 pb-6 ${compact ? "justify-center px-0" : "px-2"}`}
+      >
         <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#FEF2F2] text-[#DC2626]">
           <Activity className="h-5 w-5" />
         </span>
-        <span>
+        <span className={compact ? "sr-only" : ""}>
           <strong className="block text-[15px] tracking-tight text-[#0F172A]">
             RedLink
           </strong>
@@ -101,20 +113,28 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
           </small>
         </span>
       </Link>
-      <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">
+      <p
+        className={`mb-2 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 ${compact ? "sr-only" : ""}`}
+      >
         Workspace
       </p>
-      <nav className="space-y-1">{links(nav)}</nav>
-      <p className="mb-2 mt-7 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">
+      <nav className="space-y-1">{links(nav, compact)}</nav>
+      <p
+        className={`mb-2 mt-7 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400 ${compact ? "sr-only" : ""}`}
+      >
         Account
       </p>
-      <nav className="space-y-1">{links(accountNav)}</nav>
-      <div className="mt-auto rounded-2xl border border-[#FECACA]/70 bg-[#FFF9F9] p-3">
-        <div className="flex items-center gap-2.5">
+      <nav className="space-y-1">{links(accountNav, compact)}</nav>
+      <div
+        className={`mt-auto rounded-2xl border border-[#FECACA]/70 bg-[#FFF9F9] p-3 ${compact ? "border-transparent bg-transparent px-0" : ""}`}
+      >
+        <div
+          className={`flex items-center gap-2.5 ${compact ? "justify-center" : ""}`}
+        >
           <div className="grid h-9 w-9 place-items-center rounded-full bg-[#FEE2E2] text-sm font-bold text-[#B91C1C]">
             {session?.user?.name?.slice(0, 1).toUpperCase() || "A"}
           </div>
-          <div className="min-w-0">
+          <div className={`min-w-0 ${compact ? "sr-only" : ""}`}>
             <p className="truncate text-xs font-semibold text-slate-800">
               {session?.user?.name || "Administrator"}
             </p>
@@ -128,7 +148,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   );
   return (
     <div className="min-h-screen bg-[#F7F8FA] text-[#0F172A] md:flex">
-      <div className="hidden md:block">{sidebar}</div>
+      <div className="hidden md:block">{sidebar(sidebarCollapsed)}</div>
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -147,7 +167,7 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
               exit={{ x: -280 }}
               transition={transition}
             >
-              {sidebar}
+              {sidebar()}
             </motion.div>
           </>
         )}
@@ -170,6 +190,20 @@ export default function AdminLayout({ children }: LayoutProps<"/admin">) {
             <h1 className="truncate text-sm font-semibold text-slate-800">
               {activeLabel}
             </h1>
+            <button
+              type="button"
+              aria-label="Toggle sidebar"
+              aria-expanded={!sidebarCollapsed}
+              title="Toggle sidebar"
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 md:grid"
+            >
+              {sidebarCollapsed ? (
+                <PanelLeftOpen className="h-[18px] w-[18px]" />
+              ) : (
+                <PanelLeftClose className="h-[18px] w-[18px]" />
+              )}
+            </button>
           </div>
           <div className="flex items-center gap-2">
             <div className="relative">

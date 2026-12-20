@@ -219,13 +219,11 @@ export default function AdminUsersPage() {
         </div>
       </div>
       <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[850px] text-left text-sm">
+        <div className="w-full overflow-hidden">
+          <table className="w-full table-fixed text-left text-sm">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-[.14em] text-slate-500">
               <tr>
                 <th className="px-4 py-3">Member</th>
-                <th className="px-4 py-3">Blood group</th>
-                <th className="px-4 py-3">Location</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Role</th>
               </tr>
@@ -234,7 +232,7 @@ export default function AdminUsersPage() {
               {loading ? (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={3}
                     className="px-4 py-14 text-center text-sm text-slate-500"
                   >
                     <LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin text-[#DC2626]" />
@@ -253,7 +251,7 @@ export default function AdminUsersPage() {
                     }}
                     className="hover:bg-slate-50/70"
                   >
-                    <td className="px-4 py-3">
+                    <td className="w-[58%] px-4 py-3">
                       <div className="flex items-center gap-3">
                         {u.image ? (
                           <Image
@@ -274,17 +272,15 @@ export default function AdminUsersPage() {
                             {u.name}
                           </p>
                           <p className="text-xs text-slate-500">{u.email}</p>
+                          <p className="mt-0.5 truncate text-[11px] text-slate-400">
+                            {[u.bloodGroup, u.upazila, u.district]
+                              .filter(Boolean)
+                              .join(" · ") || "Location not provided"}
+                          </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-3 font-semibold text-[#B91C1C]">
-                      {u.bloodGroup || "—"}
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-600">
-                      {[u.upazila, u.district].filter(Boolean).join(", ") ||
-                        "—"}
-                    </td>
-                    <td className="px-4 py-3">
+                    <td className="w-[15%] px-4 py-3">
                       <button
                         disabled={busyId === u.id}
                         onClick={() =>
@@ -303,7 +299,7 @@ export default function AdminUsersPage() {
                         )}
                       </button>
                     </td>
-                    <td className="px-4 py-3">
+                    <td className="w-[27%] px-4 py-3">
                       <div className="flex items-center gap-2">
                         <select
                           aria-label={`Role for ${u.name}`}
@@ -330,7 +326,7 @@ export default function AdminUsersPage() {
               ) : (
                 <tr>
                   <td
-                    colSpan={5}
+                    colSpan={3}
                     className="px-4 py-14 text-center text-sm text-slate-500"
                   >
                     No accounts match these filters.

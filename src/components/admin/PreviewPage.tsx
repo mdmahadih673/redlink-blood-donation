@@ -64,6 +64,10 @@ export default function PreviewPage({
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const reduce = useReducedMotion();
+  const visibleColumns =
+    kind === "payments"
+      ? [columns[0], columns[2] ?? columns[1], columns[3] ?? "Status", columns[4] ?? "Amount"]
+      : [columns[0], columns[1], columns[2], columns[3]];
   const clear = () => {
     setSearch("");
     setStatus("");
@@ -199,16 +203,16 @@ export default function PreviewPage({
             </Button>
           </div>
         </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-left text-sm">
+        <div className="w-full overflow-hidden">
+          <table className="w-full table-fixed text-left text-sm">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">
               <tr>
-                {columns.map((c) => (
-                  <th key={c} className="px-4 py-3">
+                {visibleColumns.map((c, index) => (
+                  <th key={`${c}-${index}`} className={`truncate px-2 py-3 sm:px-4 ${index === 0 ? "w-[46%]" : index === 1 ? "hidden w-[20%] lg:table-cell" : index === 2 ? "w-[18%]" : "hidden w-[18%] sm:table-cell"}`}>
                     {c}
                   </th>
                 ))}
-                <th className="px-4 py-3" />
+                <th className="w-10 px-1 py-3 sm:px-3" />
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -223,22 +227,22 @@ export default function PreviewPage({
                   }}
                   className="hover:bg-slate-50/70"
                 >
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-800">{r.primary}</p>
-                    <p className="text-xs text-slate-500">{r.secondary}</p>
+                  <td className="truncate px-2 py-3 sm:px-4">
+                    <p className="truncate font-semibold text-slate-800">{r.primary}</p>
+                    <p className="truncate text-xs text-slate-500">{r.secondary}</p>
                   </td>
-                  <td className="px-4 py-3 text-xs text-slate-600">
+                  <td className="hidden truncate px-4 py-3 text-xs text-slate-600 lg:table-cell">
                     {r.detail}
                   </td>
-                  <td className="px-4 py-3">
-                    <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">
+                  <td className="px-2 py-3 sm:px-4">
+                    <span className="whitespace-nowrap rounded-full bg-slate-100 px-2 py-1 text-[9px] font-semibold text-slate-600 sm:px-2.5 sm:text-[10px]">
                       {r.status}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-xs font-semibold text-slate-700">
+                  <td className="hidden truncate px-4 py-3 text-xs font-semibold text-slate-700 sm:table-cell">
                     {r.value}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-1 py-3 sm:px-3">
                     <button
                       aria-label="Preview row actions"
                       className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100"
@@ -251,7 +255,7 @@ export default function PreviewPage({
               {shown.length === 0 && (
                 <tr>
                   <td
-                    colSpan={columns.length + 1}
+                    colSpan={visibleColumns.length + 1}
                     className="px-4 py-12 text-center text-sm text-slate-500"
                   >
                     No records match your filters.

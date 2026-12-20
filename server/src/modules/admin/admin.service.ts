@@ -12,6 +12,10 @@ import type {
   AdminUsersQueryParams,
   PaginatedAdminUsers,
 } from "./admin.model.js";
+import {
+  isValidDonationRequestTransition,
+  type AdminDonationRequestStatus,
+} from "./admin.model.js";
 
 const donationRequestsCollection = db.collection("donation_requests");
 const fundingsCollection = db.collection("fundings");
@@ -70,30 +74,86 @@ function escapeListRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-async function loadAdminCollectionPage(
-  collectionName: string,
-  query: { search?: string; status?: string; page: number; limit: number },
-) {
-  const collection = db.collection<Document>(collectionName);
+function toAdminDonationRequest(document: Document) {
+  return {
+    id: String(document._id),
+    requesterId: document.requesterId,
+    requesterName: document.requesterName,
+    requesterEmail: document.requesterEmail,
+    recipientName: document.recipientName,
+    recipientDistrict: document.recipientDistrict,
+    recipientUpazila: document.recipientUpazila,
+    hospitalName: document.hospitalName,
+    fullAddress: document.fullAddress,
+    bloodGroup: document.bloodGroup,
+    donationDate: document.donationDate,
+    donationTime: document.donationTime,
+    requestMessage: document.requestMessage,
+    status: document.status,
+    donorId: document.donorId ?? null,
+    donorName: document.donorName ?? null,
+    donorEmail: document.donorEmail ?? null,
+    createdAt: document.createdAt,
+    updatedAt: document.updatedAt,
+  };
+}
+
+function toAdminPayment(document: Document) {
+  return {
+    id: String(document._id),
+    userId: document.userId,
+    fundingId: document.fundingId ?? null,
+    amount: document.amount,
+    currency: document.currency,
+    provider: document.provider,
+    providerSessionId: document.providerSessionId,
+    providerPaymentIntentId: document.providerPaymentIntentId ?? null,
+    status: document.status,
+    createdAt: document.createdAt,
+    updatedAt: document.updatedAt,
+  };
+}
+
+export const loadAdminDonationRequests = async (query: {
+  search?: string;
+  status?: string;
+  bloodGroup?: string;
+  district?: string;
+  upazila?: string;
+  page: number;
+  limit: number;
+}) => {
   const filter: Filter<Document> = {};
   if (query.status) filter.status = query.status;
+  if (query.bloodGroup) filter.bloodGroup = query.bloodGroup;
+  if (query.district)
+    filter.recipientDistrict = {
+      $regex: `^${escapeListRegex(query.district)}$`,
+      $options: "i",
+    };
+  if (query.upazila)
+    filter.recipientUpazila = {
+      $regex: `^${escapeListRegex(query.upazila)}$`,
+      $options: "i",
+    };
   if (query.search) {
     const regex = { $regex: escapeListRegex(query.search), $options: "i" };
     filter.$or = [
-      { name: regex },
-      { email: regex },
-      { title: regex },
-      { district: regex },
-      { upazila: regex },
-      { donorName: regex },
       { recipientName: regex },
-      { description: regex },
-      { transactionId: regex },
-      { stripeSessionId: regex },
+      { requesterName: regex },
+      { requesterEmail: regex },
+      { hospitalName: regex },
+      { fullAddress: regex },
+      { requestMessage: regex },
+      { bloodGroup: regex },
+      { donationDate: regex },
+      { recipientDistrict: regex },
+      { recipientUpazila: regex },
     ];
   }
+  const collection = donationRequestsCollection;
   const skip = (query.page - 1) * query.limit;
-  const [items, total] = await Promise.all([
+  const [requests, total] = await Promise.all([
     collection
       .find(filter)
       .sort({ createdAt: -1 })
@@ -102,68 +162,193 @@ async function loadAdminCollectionPage(
       .toArray(),
     collection.countDocuments(filter),
   ]);
-  const totalPages = total === 0 ? 0 : Math.ceil(total / query.limit);
   return {
-    items: items.map(
-      ({
-        medicalHistory: _medicalHistory,
-        emergencyContact: _emergencyContact,
-        password: _password,
-        ...item
-      }) => ({ ...item, id: String(item.id ?? item._id) }),
-    ),
-    pagination: { page: query.page, limit: query.limit, total, totalPages },
+    requests: requests.map(toAdminDonationRequest),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: total ? Math.ceil(total / query.limit) : 0,
+    },
   };
-}
+};
 
-export const loadAdminRecentUsers = async () =>
-  loadAdminCollectionPage("users", { page: 1, limit: 8 });
+export const loadAdminDonationRequestById = async (id: string) => {
+  const request = await donationRequestsCollection.findOne({
+    _id: new ObjectId(id),
+  });
+  return request ? toAdminDonationRequest(request) : null;
+};
 
-export const loadAdminRecentRequests = async () =>
-  loadAdminCollectionPage("donation_requests", { page: 1, limit: 8 });
+export const updateAdminDonationRequestStatus = async (
+  id: string,
+  status: string,
+) => {
+  const collection = donationRequestsCollection;
+  const filter = { _id: new ObjectId(id) };
+  const current = await collection.findOne(filter);
+  if (!current) return null;
+  const currentStatus = String(current.status) as AdminDonationRequestStatus;
+  const nextStatus = status as AdminDonationRequestStatus;
+  if (!isValidDonationRequestTransition(currentStatus, nextStatus))
+    throw new AdminActionError(
+      `Cannot change donation request status from ${String(current.status)} to ${status}`,
+      400,
+    );
+  if (
+    currentStatus === "pending" &&
+    nextStatus === "inprogress" &&
+    (!current.donorId || !current.donorName || !current.donorEmail)
+  )
+    throw new AdminActionError(
+      "A donor must be assigned through the donation confirmation flow before the request can be in progress",
+      400,
+    );
+  const updated = await collection.findOneAndUpdate(
+    { ...filter, status: current.status },
+    { $set: { status, updatedAt: new Date() } },
+    { returnDocument: "after" },
+  );
+  if (!updated)
+    throw new AdminActionError(
+      "Donation request status changed before this update could be applied",
+      409,
+    );
+  return toAdminDonationRequest(updated);
+};
 
-export const loadAdminDonationRequests = async (query: {
-  search?: string;
-  status?: string;
-  page: number;
-  limit: number;
-}) => loadAdminCollectionPage("donation_requests", query);
+export const deleteAdminDonationRequest = async (id: string) => {
+  const collection = donationRequestsCollection;
+  const filter = { _id: new ObjectId(id) };
+  const request = await collection.findOne(filter);
+  if (!request) return { deletedCount: 0 };
+  if (request.status !== "pending")
+    throw new AdminActionError(
+      "Only pending donation requests can be deleted",
+      400,
+    );
+  return collection.deleteOne({ ...filter, status: "pending" });
+};
 
-export const loadAdminFundings = async (query: {
-  search?: string;
-  status?: string;
-  page: number;
-  limit: number;
-}) => loadAdminCollectionPage("fundings", query);
 export const loadAdminPayments = async (query: {
   search?: string;
   status?: string;
+  from?: Date;
+  to?: Date;
   page: number;
   limit: number;
-}) => loadAdminCollectionPage("payments", query);
-export const loadAdminDonationRequestById = async (id: string) =>
-  db.collection("donation_requests").findOne({ _id: new ObjectId(id) });
-export const loadAdminPaymentById = async (id: string) =>
-  db
-    .collection("payments")
-    .findOne(
-      { _id: new ObjectId(id) },
-      { projection: { paymentMethodDetails: 0, billingDetails: 0, card: 0 } },
-    );
-export const setAdminDonationRequestStatus = async (
-  id: string,
-  status: string,
-) =>
-  db
-    .collection("donation_requests")
-    .findOneAndUpdate(
-      { _id: new ObjectId(id) },
-      { $set: { status, updatedAt: new Date() } },
-      { returnDocument: "after" },
-    );
-export const deleteAdminDonationRequest = async (id: string) =>
-  db.collection("donation_requests").deleteOne({ _id: new ObjectId(id) });
+}) => {
+  const filter: Filter<Document> = {};
+  if (query.status) filter.status = query.status;
+  if (query.from || query.to)
+    filter.createdAt = {
+      ...(query.from ? { $gte: query.from } : {}),
+      ...(query.to ? { $lte: query.to } : {}),
+    };
+  if (query.search) {
+    const regex = { $regex: escapeListRegex(query.search), $options: "i" };
+    const matchedUsers = await userSchema
+      .find(
+        { $or: [{ name: regex }, { email: regex }] },
+        { projection: { id: 1, _id: 1 } },
+      )
+      .toArray();
+    const ids = matchedUsers.flatMap((user) => [
+      user.id,
+      user._id.toString(),
+      user._id,
+    ]);
+    filter.$or = [
+      { providerSessionId: regex },
+      { providerPaymentIntentId: regex },
+      ...(ids.length ? [{ userId: { $in: ids } }] : []),
+    ];
+  }
+  const collection = paymentsCollection;
+  const skip = (query.page - 1) * query.limit;
+  const [payments, total] = await Promise.all([
+    collection
+      .find(filter, {
+        projection: {
+          paymentMethodDetails: 0,
+          billingDetails: 0,
+          card: 0,
+          clientSecret: 0,
+        },
+      })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(query.limit)
+      .toArray(),
+    collection.countDocuments(filter),
+  ]);
+  const paymentUserIds = payments.map((payment) => String(payment.userId));
+  const paymentUserObjectIds = paymentUserIds
+    .filter(ObjectId.isValid)
+    .map((id) => new ObjectId(id));
+  const users = paymentUserIds.length
+    ? await userSchema
+        .find(
+          {
+            $or: [
+              { id: { $in: paymentUserIds } },
+              ...(paymentUserObjectIds.length
+                ? [{ _id: { $in: paymentUserObjectIds } }]
+                : []),
+            ],
+          },
+          { projection: { name: 1, email: 1, id: 1 } },
+        )
+        .toArray()
+    : [];
+  const userMap = new Map(
+    users.flatMap((user) => [
+      [user.id, { name: user.name, email: user.email }] as const,
+      [user._id.toString(), { name: user.name, email: user.email }] as const,
+    ]),
+  );
+  return {
+    payments: payments.map((payment) => ({
+      ...toAdminPayment(payment),
+      user: userMap.get(String(payment.userId)) ?? null,
+    })),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: total ? Math.ceil(total / query.limit) : 0,
+    },
+  };
+};
 
+export const loadAdminPaymentById = async (id: string) => {
+  const payment = await paymentsCollection.findOne(
+    { _id: new ObjectId(id) },
+    {
+      projection: {
+        paymentMethodDetails: 0,
+        billingDetails: 0,
+        card: 0,
+        clientSecret: 0,
+      },
+    },
+  );
+  if (!payment) return null;
+  const userId = String(payment.userId);
+  const user = await userSchema.findOne(
+    {
+      $or: [
+        { id: userId },
+        ...(ObjectId.isValid(userId) ? [{ _id: new ObjectId(userId) }] : []),
+      ],
+    },
+    { projection: { name: 1, email: 1 } },
+  );
+  return {
+    ...toAdminPayment(payment),
+    user: user ? { name: user.name, email: user.email } : null,
+  };
+};
 export class AdminActionError extends Error {
   public readonly statusCode: number;
 

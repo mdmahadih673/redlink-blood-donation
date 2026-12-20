@@ -1,7 +1,8 @@
 import { Request, Response } from "express";
 import {
   adminUsersQuerySchema,
-  adminListQuerySchema,
+  adminDonationRequestsQuerySchema,
+  adminPaymentsQuerySchema,
   objectIdParamSchema,
   updateDonationRequestStatusSchema,
   updateUserRoleSchema,
@@ -14,14 +15,11 @@ import {
   loadAdminUsers,
   updateAdminUserRole,
   updateAdminUserStatus,
-  loadAdminRecentUsers,
-  loadAdminRecentRequests,
   loadAdminDonationRequests,
-  loadAdminFundings,
   loadAdminPayments,
   loadAdminDonationRequestById,
   loadAdminPaymentById,
-  setAdminDonationRequestStatus,
+  updateAdminDonationRequestStatus as updateDonationRequestStatusService,
   deleteAdminDonationRequest,
 } from "./admin.service.js";
 
@@ -202,64 +200,15 @@ const updateUserRole = async (req: Request, res: Response) => {
   }
 };
 
-const getRecentUsers = async (_req: Request, res: Response) => {
-  try {
-    res.status(200).json(await loadAdminRecentUsers());
-  } catch (error) {
-    console.error("Failed to load recent users:", error);
-    res.status(500).json({ message: "Failed to load recent users" });
-  }
-};
-const getRecentRequests = async (_req: Request, res: Response) => {
-  try {
-    res.status(200).json(await loadAdminRecentRequests());
-  } catch (error) {
-    console.error("Failed to load recent requests:", error);
-    res.status(500).json({ message: "Failed to load recent requests" });
-  }
-};
-
-const getAdminList =
-  (
-    loader: (query: {
-      search?: string;
-      status?: string;
-      page: number;
-      limit: number;
-    }) => Promise<unknown>,
-    label: string,
-  ) =>
-  async (req: Request, res: Response) => {
-    const parsed = adminListQuerySchema.safeParse(req.query);
-    if (!parsed.success) {
-      res
-        .status(400)
-        .json({
-          message:
-            parsed.error.issues[0]?.message ?? "Invalid query parameters",
-          errors: parsed.error.issues,
-        });
-      return;
-    }
-    try {
-      res.status(200).json(await loader(parsed.data));
-    } catch (error) {
-      console.error(`Failed to load admin ${label}:`, error);
-      res.status(500).json({ message: `Failed to load admin ${label}` });
-    }
-  };
-
 const getAdminById =
   (loader: (id: string) => Promise<unknown>, label: string) =>
   async (req: Request, res: Response) => {
     const parsed = objectIdParamSchema.safeParse(req.params);
     if (!parsed.success) {
-      res
-        .status(400)
-        .json({
-          message: parsed.error.issues[0]?.message ?? "Invalid ID",
-          errors: parsed.error.issues,
-        });
+      res.status(400).json({
+        message: parsed.error.issues[0]?.message ?? "Invalid ID",
+        errors: parsed.error.issues,
+      });
       return;
     }
     try {
@@ -275,30 +224,59 @@ const getAdminById =
     }
   };
 
+const getDonationRequests = async (req: Request, res: Response) => {
+  const parsed = adminDonationRequestsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      message: parsed.error.issues[0]?.message ?? "Invalid query parameters",
+      errors: parsed.error.issues,
+    });
+    return;
+  }
+  try {
+    res.status(200).json(await loadAdminDonationRequests(parsed.data));
+  } catch (error) {
+    console.error("Failed to load admin donation requests:", error);
+    res.status(500).json({ message: "Failed to load admin donation requests" });
+  }
+};
+
+const getPayments = async (req: Request, res: Response) => {
+  const parsed = adminPaymentsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      message: parsed.error.issues[0]?.message ?? "Invalid query parameters",
+      errors: parsed.error.issues,
+    });
+    return;
+  }
+  try {
+    res.status(200).json(await loadAdminPayments(parsed.data));
+  } catch (error) {
+    console.error("Failed to load admin payments:", error);
+    res.status(500).json({ message: "Failed to load admin payments" });
+  }
+};
+
 const updateDonationRequestStatus = async (req: Request, res: Response) => {
   const params = objectIdParamSchema.safeParse(req.params);
   const body = updateDonationRequestStatusSchema.safeParse(req.body ?? {});
   if (!params.success) {
-    res
-      .status(400)
-      .json({
-        message:
-          params.error.issues[0]?.message ?? "Invalid donation request ID",
-        errors: params.error.issues,
-      });
+    res.status(400).json({
+      message: params.error.issues[0]?.message ?? "Invalid donation request ID",
+      errors: params.error.issues,
+    });
     return;
   }
   if (!body.success) {
-    res
-      .status(400)
-      .json({
-        message: body.error.issues[0]?.message ?? "Invalid status payload",
-        errors: body.error.issues,
-      });
+    res.status(400).json({
+      message: body.error.issues[0]?.message ?? "Invalid status payload",
+      errors: body.error.issues,
+    });
     return;
   }
   try {
-    const result = await setAdminDonationRequestStatus(
+    const result = await updateDonationRequestStatusService(
       params.data.id,
       body.data.status,
     );
@@ -308,6 +286,10 @@ const updateDonationRequestStatus = async (req: Request, res: Response) => {
     }
     res.status(200).json(result);
   } catch (error) {
+    if (error instanceof AdminActionError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
     console.error("Failed to update donation request status:", error);
     res
       .status(500)
@@ -318,13 +300,10 @@ const updateDonationRequestStatus = async (req: Request, res: Response) => {
 const removeDonationRequest = async (req: Request, res: Response) => {
   const params = objectIdParamSchema.safeParse(req.params);
   if (!params.success) {
-    res
-      .status(400)
-      .json({
-        message:
-          params.error.issues[0]?.message ?? "Invalid donation request ID",
-        errors: params.error.issues,
-      });
+    res.status(400).json({
+      message: params.error.issues[0]?.message ?? "Invalid donation request ID",
+      errors: params.error.issues,
+    });
     return;
   }
   try {
@@ -337,6 +316,10 @@ const removeDonationRequest = async (req: Request, res: Response) => {
       .status(200)
       .json({ success: true, message: "Donation request deleted" });
   } catch (error) {
+    if (error instanceof AdminActionError) {
+      res.status(error.statusCode).json({ message: error.message });
+      return;
+    }
     console.error("Failed to delete donation request:", error);
     res.status(500).json({ message: "Failed to delete donation request" });
   }
@@ -348,19 +331,13 @@ export default {
   getUserById,
   updateUserStatus,
   updateUserRole,
-  getRecentUsers,
-  getRecentRequests,
-  getDonationRequests: getAdminList(
-    loadAdminDonationRequests,
-    "donation requests",
-  ),
+  getDonationRequests,
   getDonationRequestById: getAdminById(
     loadAdminDonationRequestById,
     "Donation request",
   ),
   updateDonationRequestStatus,
   removeDonationRequest,
-  getFundings: getAdminList(loadAdminFundings, "fundings"),
-  getPayments: getAdminList(loadAdminPayments, "payments"),
+  getPayments,
   getPaymentById: getAdminById(loadAdminPaymentById, "Payment"),
 };

@@ -31,18 +31,6 @@ adminRouter.patch(
 );
 
 adminRouter.get(
-  "/recent-users",
-  requireAuth,
-  requireAdmin,
-  adminController.getRecentUsers,
-);
-adminRouter.get(
-  "/recent-requests",
-  requireAuth,
-  requireAdmin,
-  adminController.getRecentRequests,
-);
-adminRouter.get(
   "/donation-requests",
   requireAuth,
   requireAdmin,
@@ -65,12 +53,6 @@ adminRouter.delete(
   requireAuth,
   requireAdmin,
   adminController.removeDonationRequest,
-);
-adminRouter.get(
-  "/fundings",
-  requireAuth,
-  requireAdmin,
-  adminController.getFundings,
 );
 adminRouter.get(
   "/payments",

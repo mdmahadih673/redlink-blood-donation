@@ -29,7 +29,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col bg-white text-[#0F172A] font-sans">
         <AppShell>{children}</AppShell>
-        <Toaster richColors position="top-right" />
+        <Toaster closeButton richColors position="top-right" />
       </body>
     </html>
   );

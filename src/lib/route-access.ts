@@ -1,0 +1,25 @@
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { auth } from "@/lib/auth";
+import type { UserRole } from "@/types/user";
+
+export async function requireRoles(
+  allowedRoles: readonly UserRole[],
+  deniedPath = "/",
+) {
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (!session) {
+    redirect("/login");
+  }
+
+  if (!session.user.role) {
+    redirect("/login");
+  }
+
+  if (!allowedRoles.some((allowedRole) => allowedRole === session.user.role)) {
+    redirect(deniedPath);
+  }
+
+  return session;
+}

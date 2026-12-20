@@ -68,6 +68,10 @@ export function UserProfileDropdown({
 
   const displayName = user.name || "RedLink User";
   const initials = getInitials(user.name);
+  const dashboardHref =
+    user.role === "admin" ? "/admin/dashboard" : "/dashboard";
+  const dashboardLabel =
+    user.role === "admin" ? "Admin dashboard" : "Dashboard";
 
   return (
     <div ref={containerRef} className="relative">
@@ -183,7 +187,7 @@ export function UserProfileDropdown({
                 My Profile
               </Link>
               <Link
-                href="/dashboard"
+                href={dashboardHref}
                 role="menuitem"
                 onClick={() => setOpen(false)}
                 className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium text-[#0F172A] transition-colors hover:bg-[#F8FAFC]"
@@ -192,7 +196,7 @@ export function UserProfileDropdown({
                   className="h-4 w-4 text-[#64748B]"
                   aria-hidden="true"
                 />
-                Dashboard
+                {dashboardLabel}
               </Link>
             </div>
 

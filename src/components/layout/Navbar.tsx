@@ -37,10 +37,13 @@ export function Navbar({ visible = true }: NavbarProps) {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      await authClient.signOut();
+      const { error } = await authClient.signOut();
+      if (error) {
+        throw error;
+      }
       toast.success("Signed out successfully");
       setMobileOpen(false);
-      router.push("/login");
+      router.replace("/login");
       router.refresh();
     } catch {
       toast.error("Failed to sign out. Please try again.");

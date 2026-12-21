@@ -103,7 +103,7 @@ export default function DonorsDirectory() {
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 md:flex-row md:items-center">
-          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-[800ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${searchExpanded ? "w-full md:w-96" : "md:w-11"}`}>
+          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-[1800ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${searchExpanded ? "w-full md:w-96" : "md:w-11"}`}>
             <AnimatePresence initial={false}>
               {searchExpanded ? (
                 <motion.div
@@ -111,7 +111,7 @@ export default function DonorsDirectory() {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -6 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.4, 0, 0.2, 1] }}
+                  transition={{ duration: reduceMotion ? 0 : 1.5, ease: [0.4, 0, 0.2, 1] }}
                   className="relative h-full w-full"
                 >
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />

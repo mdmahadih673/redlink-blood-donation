@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
+import { authClient } from "@/lib/auth-client";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
@@ -13,6 +14,7 @@ export default function DonorsDirectory() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { data: session } = authClient.useSession();
   const initialQuery = searchParams.get("q") ?? "";
   const initialDistrict = searchParams.get("district") ?? "";
   const [search, setSearch] = useState(initialQuery);
@@ -104,7 +106,8 @@ export default function DonorsDirectory() {
       });
       const body = await response.json();
       if (!response.ok) throw new Error(response.status === 401 ? "Sign in to message this donor." : body.message || "Unable to open conversation.");
-      router.push(`/messages?conversation=${encodeURIComponent(body.id as string)}`);
+      const inboxPath = session?.user.role === "donor" ? "/dashboard/messages" : "/messages";
+      router.push(`${inboxPath}?conversation=${encodeURIComponent(body.id as string)}`);
     } catch (cause) {
       setContactError(cause instanceof Error ? cause.message : "Unable to open conversation.");
     } finally {

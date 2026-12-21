@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { ArrowLeft, Flag, LoaderCircle, MessageCircle, Send, ShieldBan, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ConversationMessage, ConversationMessagesResponse, ConversationSummary } from "@/types/message";
@@ -16,6 +16,10 @@ function messageError(body: { message?: string }, fallback: string) {
 
 export default function MessagesPage() {
   const router = useRouter();
+  const pathname = usePathname();
+  const inboxPath = pathname === "/dashboard/messages" ? "/dashboard/messages" : "/messages";
+  const backHref = pathname === "/dashboard/messages" ? "/dashboard" : "/search";
+  const backLabel = pathname === "/dashboard/messages" ? "Back to dashboard" : "Donors";
   const { data: session, isPending } = authClient.useSession();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -50,9 +54,12 @@ export default function MessagesPage() {
 
   useEffect(() => {
     if (isPending || !session?.user) return;
-    void loadConversations();
-    const id = new URLSearchParams(window.location.search).get("conversation");
-    if (id && /^[a-f\d]{24}$/i.test(id)) setSelectedId(id);
+    const timer = window.setTimeout(() => {
+      void loadConversations();
+      const id = new URLSearchParams(window.location.search).get("conversation");
+      if (id && /^[a-f\d]{24}$/i.test(id)) setSelectedId(id);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [isPending, session?.user, loadConversations]);
 
   const refreshLatestMessages = useCallback(async (conversationId: string, appendLatest = false) => {
@@ -68,16 +75,19 @@ export default function MessagesPage() {
   useEffect(() => {
     if (!selectedId || !session?.user) return;
     let active = true;
-    setMessages([]);
-    setMessageErrorText(null);
-    setMessagesLoading(true);
-    void refreshLatestMessages(selectedId).catch((cause: unknown) => {
-      if (active) setMessageErrorText(cause instanceof Error ? cause.message : "Unable to load messages.");
-    }).finally(() => { if (active) setMessagesLoading(false); });
-    const poll = window.setInterval(() => {
-      void refreshLatestMessages(selectedId, true).catch(() => undefined);
-    }, 5000);
-    return () => { active = false; window.clearInterval(poll); };
+    let poll: number | undefined;
+    const timer = window.setTimeout(() => {
+      setMessages([]);
+      setMessageErrorText(null);
+      setMessagesLoading(true);
+      void refreshLatestMessages(selectedId).catch((cause: unknown) => {
+        if (active) setMessageErrorText(cause instanceof Error ? cause.message : "Unable to load messages.");
+      }).finally(() => { if (active) setMessagesLoading(false); });
+      poll = window.setInterval(() => {
+        void refreshLatestMessages(selectedId, true).catch(() => undefined);
+      }, 5000);
+    }, 0);
+    return () => { active = false; window.clearTimeout(timer); if (poll !== undefined) window.clearInterval(poll); };
   }, [selectedId, session?.user, refreshLatestMessages]);
 
   async function loadOlderMessages() {
@@ -154,13 +164,13 @@ export default function MessagesPage() {
   return (
     <main className="min-h-[calc(100vh-4rem)] bg-[#F7F8FA] px-3 py-5 text-[#0F172A] sm:px-6 sm:py-8">
       <div className="mx-auto max-w-6xl">
-        <Link href="/search" className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-red-700"><ArrowLeft className="h-4 w-4" /> Donors</Link>
+        <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 hover:text-red-700"><ArrowLeft className="h-4 w-4" /> {backLabel}</Link>
         <header className="mb-5 mt-4"><p className="text-xs font-bold uppercase tracking-widest text-red-700">RedLink inbox</p><h1 className="mt-1 text-3xl font-bold tracking-tight">Messages</h1></header>
         <div className="grid min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[280px_1fr]">
           <aside className={`${selectedId ? "hidden md:block" : "block"} border-b border-slate-200 md:border-b-0 md:border-r`}>
             <div className="border-b border-slate-100 px-4 py-3 font-semibold">Conversations</div>
             {loading ? <p className="p-4 text-sm text-slate-500">Loading conversations…</p> : error ? <div role="alert" className="p-4 text-sm text-rose-700">{error}<button className="ml-2 underline" onClick={() => void loadConversations()}>Retry</button></div> : conversations.length === 0 ? <p className="p-5 text-sm text-slate-500">No conversations yet. Open a donor profile and choose Contact donor to start one.</p> : conversations.map((conversation) => (
-              <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); router.replace(`/messages?conversation=${conversation.id}`); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
+              <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); router.replace(`${inboxPath}?conversation=${conversation.id}`); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEF2F2] font-semibold text-red-700">{conversation.otherUser?.image ? <img src={conversation.otherUser.image} alt="" className="h-full w-full object-cover" /> : conversation.otherUser?.name.slice(0, 1).toUpperCase() ?? "?"}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{conversation.otherUser?.name ?? "RedLink user"}</span><span className="block text-xs text-slate-500">{new Date(conversation.updatedAt).toLocaleString()}</span></span>
               </button>
@@ -169,7 +179,7 @@ export default function MessagesPage() {
           <section className={`${selectedId ? "flex" : "hidden md:flex"} min-w-0 flex-col`}>
             {!selected ? <div className="grid flex-1 place-items-center p-6 text-center text-sm text-slate-500"><div><MessageCircle className="mx-auto h-9 w-9 text-slate-300" /><p className="mt-3">Choose a conversation to view messages.</p></div></div> : <>
               <header className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 sm:px-5">
-                <div className="flex min-w-0 items-center gap-3"><button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" onClick={() => { setSelectedId(null); router.replace("/messages"); }} aria-label="Back to conversations"><ArrowLeft className="h-4 w-4" /></button><div className="min-w-0"><h2 className="truncate font-semibold">{selected.otherUser?.name ?? "RedLink user"}</h2><p className="text-xs text-slate-500">Private conversation</p></div></div>
+                <div className="flex min-w-0 items-center gap-3"><button type="button" className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 md:hidden" onClick={() => { setSelectedId(null); router.replace(inboxPath); }} aria-label="Back to conversations"><ArrowLeft className="h-4 w-4" /></button><div className="min-w-0"><h2 className="truncate font-semibold">{selected.otherUser?.name ?? "RedLink user"}</h2><p className="text-xs text-slate-500">Private conversation</p></div></div>
                 <div className="flex shrink-0 gap-1"><button type="button" disabled={actionBusy} onClick={() => setReportOpen((open) => !open)} title="Report conversation" aria-label="Report conversation" className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-amber-50 hover:text-amber-700"><Flag className="h-4 w-4" /></button><button type="button" disabled={actionBusy} onClick={() => void safetyAction(selected.blockedByMe ? "unblock" : "block")} title={selected.blockedByMe ? "Unblock user" : "Block user"} aria-label={selected.blockedByMe ? "Unblock user" : "Block user"} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-700">{selected.blockedByMe ? <ShieldCheck className="h-4 w-4" /> : <ShieldBan className="h-4 w-4" />}</button></div>
               </header>
               {reportOpen && <form className="flex gap-2 border-b border-slate-100 p-3" onSubmit={(event) => { event.preventDefault(); void safetyAction("report"); }}><input className={`${control} min-w-0 flex-1`} value={reportReason} onChange={(event) => setReportReason(event.target.value)} minLength={5} maxLength={1000} required placeholder="Briefly explain the concern" /><button disabled={actionBusy} className="rounded-xl bg-amber-600 px-3 text-sm font-semibold text-white disabled:opacity-50">Report</button></form>}

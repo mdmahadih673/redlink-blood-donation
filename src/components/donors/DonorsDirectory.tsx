@@ -136,11 +136,11 @@ export default function DonorsDirectory() {
             style={{
               width: searchExpanded ? "min(100%, 24rem)" : "2.75rem",
             }}
-            className="relative h-11 shrink-0 overflow-hidden transition-[width] duration-[3000ms] ease-in-out motion-reduce:transition-none"
+            className="relative h-11 shrink-0 overflow-hidden transition-[width] duration-[2200ms] ease-in-out motion-reduce:transition-none"
           >
             <div
               aria-hidden={!searchExpanded}
-              className={`absolute inset-0 transition-opacity duration-[3000ms] ease-in-out motion-reduce:transition-none ${searchExpanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+              className={`absolute inset-0 transition-opacity duration-[2200ms] ease-in-out motion-reduce:transition-none ${searchExpanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
             >
               <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
               <input
@@ -172,7 +172,7 @@ export default function DonorsDirectory() {
               aria-hidden={searchExpanded}
               tabIndex={searchExpanded ? -1 : 0}
               onClick={() => { searchWasOpened.current = true; setSearchExpanded(true); }}
-              className={`absolute left-0 top-0 grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-[opacity,color,background-color,border-color] duration-[3000ms] ease-in-out hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] motion-reduce:transition-none ${searchExpanded ? "pointer-events-none opacity-0" : "opacity-100"}`}
+              className={`absolute left-0 top-0 grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-[opacity,color,background-color,border-color] duration-[2200ms] ease-in-out hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] motion-reduce:transition-none ${searchExpanded ? "pointer-events-none opacity-0" : "opacity-100"}`}
             >
               <Search aria-hidden="true" className="h-4 w-4" />
             </button>

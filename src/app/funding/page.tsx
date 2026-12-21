@@ -1,0 +1,30 @@
+import { Suspense } from "react";
+import { redirect } from "next/navigation";
+import FundingPage from "@/components/funding/FundingPage";
+import { requireRoles } from "@/lib/route-access";
+
+type FundingPageProps = {
+  searchParams: Promise<{ session_id?: string; canceled?: string; view?: string }>;
+};
+
+export default function Page(props: FundingPageProps) {
+  return (
+    <Suspense
+      fallback={<p className="p-6 text-sm text-slate-500">Loading funding…</p>}
+    >
+      <FundingContent {...props} />
+    </Suspense>
+  );
+}
+
+async function FundingContent({ searchParams }: FundingPageProps) {
+  await requireRoles(["donor", "volunteer", "admin"]);
+  const params = await searchParams;
+  if (params.session_id) redirect(`/funding/success?session_id=${encodeURIComponent(params.session_id)}`);
+  return (
+    <FundingPage
+      canceled={params.canceled === "1"}
+      mine={params.view === "mine"}
+    />
+  );
+}

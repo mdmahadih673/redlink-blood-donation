@@ -28,7 +28,8 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
     userSchema
       .find(filter, {
         projection: {
-          _id: 0,
+          id: 1,
+          _id: 1,
           name: 1,
           image: 1,
           bloodGroup: 1,
@@ -44,7 +45,8 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
     userSchema.countDocuments(filter),
   ]);
   return {
-    donors: donors.map(({ name, image, bloodGroup, district, upazila, donationAvailability }) => ({
+    donors: donors.map(({ id, _id, name, image, bloodGroup, district, upazila, donationAvailability }) => ({
+      id: id ?? _id.toString(),
       name,
       image: image ?? null,
       bloodGroup,

@@ -276,6 +276,7 @@ test(
     );
     const donor = await signup("funding-donor@example.test");
     const other = await signup("funding-other@example.test");
+    const outsider = await signup("funding-outsider@example.test");
     const db = mongo.db("redlink_funding_test");
     const users = db.collection("users");
     await users.updateOne(
@@ -312,16 +313,37 @@ test(
       donationAvailability: true, createdAt: new Date(), updatedAt: new Date(),
     });
     const directoryPage = await (await call("/users/search?page=1&limit=10")).json();
-    assert.equal(directoryPage.pagination.total, 13);
+    assert.equal(directoryPage.pagination.total, 14);
     assert.equal(directoryPage.donors.length, 10);
     assert.equal(directoryPage.pagination.totalPages, 2);
     assert.equal(directoryPage.donors.some((user) => "email" in user || "medicalHistory" in user || "emergencyContact" in user), false);
+    assert.ok(directoryPage.donors[0].id);
     const directoryPageTwo = await (await call("/users/search?page=2&limit=10")).json();
-    assert.equal(directoryPageTwo.donors.length, 3);
+    assert.equal(directoryPageTwo.donors.length, 4);
     assert.equal(directoryPage.donors.some((user) => user.donationAvailability === false), true);
     assert.equal((await (await call("/users/search?search=Directory%20Donor%2007")).json()).pagination.total, 1);
     assert.equal((await (await call("/users/search?bloodGroup=A%2B")).json()).pagination.total, 6);
     assert.equal((await (await call("/users/search?search=no-such-donor")).json()).donors.length, 0);
+    assert.equal((await call("/messages/conversations")).status, 401);
+    assert.equal((await call("/messages/conversations", { cookie: donor.cookie, method: "POST", body: { recipientId: donor.id } })).status, 400);
+    const opened = await call("/messages/conversations", { cookie: donor.cookie, method: "POST", body: { recipientId: other.id } });
+    assert.equal(opened.status, 201);
+    const conversation = await opened.json();
+    const repeated = await call("/messages/conversations", { cookie: donor.cookie, method: "POST", body: { recipientId: other.id } });
+    assert.equal((await repeated.json()).id, conversation.id);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: outsider.cookie })).status, 404);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: donor.cookie, method: "POST", body: { text: "   " } })).status, 400);
+    const sent = await call(`/messages/conversations/${conversation.id}/messages`, { cookie: donor.cookie, method: "POST", body: { text: "Hello, I can help." } });
+    assert.equal(sent.status, 201);
+    assert.ok((await sent.json()).createdAt);
+    const history = await (await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie })).json();
+    assert.equal(history.messages.length, 1);
+    assert.equal(history.messages[0].senderId, donor.id);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/report`, { cookie: other.cookie, method: "POST", body: { reason: "Inappropriate message" } })).status, 201);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/block`, { cookie: donor.cookie, method: "POST" })).status, 200);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: "Reply" } })).status, 403);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/block`, { cookie: donor.cookie, method: "DELETE" })).status, 200);
+    assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: "Reply" } })).status, 201);
     // Reuse the indexes described in the existing database design.
     await db
       .collection("payments")

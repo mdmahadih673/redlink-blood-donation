@@ -11,6 +11,7 @@ export const BLOOD_GROUPS = [
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
 
 export interface PublicDonor {
+  id: string;
   name: string;
   image: string | null;
   bloodGroup?: BloodGroup | null;

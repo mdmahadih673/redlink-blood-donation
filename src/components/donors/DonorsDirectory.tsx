@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Droplet, Info, MapPin, Search, X } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
 
 export default function DonorsDirectory() {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [bloodGroup, setBloodGroup] = useState("");
   const [page, setPage] = useState(1);
@@ -16,6 +18,29 @@ export default function DonorsDirectory() {
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
+  const [contacting, setContacting] = useState(false);
+  const [contactError, setContactError] = useState<string | null>(null);
+
+  async function contactDonor() {
+    if (!selectedDonor || contacting) return;
+    setContacting(true);
+    setContactError(null);
+    try {
+      const response = await fetch(`${api}/api/v1/messages/conversations`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ recipientId: selectedDonor.id }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(response.status === 401 ? "Sign in to message this donor." : body.message || "Unable to open conversation.");
+      router.push(`/messages?conversation=${encodeURIComponent(body.id as string)}`);
+    } catch (cause) {
+      setContactError(cause instanceof Error ? cause.message : "Unable to open conversation.");
+    } finally {
+      setContacting(false);
+    }
+  }
 
   useEffect(() => {
     if (!selectedDonor) return;
@@ -180,6 +205,11 @@ export default function DonorsDirectory() {
               <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Last donation date</dt><dd className="mt-1 font-semibold text-slate-900">Not shared publicly</dd></div>
             </dl>
             <p className="mt-4 text-xs leading-5 text-slate-500">This profile shows information available for public viewing. Private contact and medical information is not displayed.</p>
+            {contactError && <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{contactError}</p>}
+            <button type="button" disabled={contacting} onClick={contactDonor} className="mt-5 inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 text-sm font-semibold text-white transition hover:bg-[#B91C1C] disabled:cursor-wait disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2">
+              {contacting ? <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" /> : <MessageCircle aria-hidden="true" className="h-4 w-4" />}
+              {contacting ? "Opening conversation…" : "Contact donor"}
+            </button>
           </section>
         </div>
       )}

@@ -19,9 +19,10 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
   const filter: Filter<User> = {
     role: "donor",
     status: "active",
-    bloodGroup: query.bloodGroup,
-    district: exactLocation(query.district),
-    upazila: exactLocation(query.upazila),
+    ...(query.search ? { name: { $regex: query.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), $options: "i" } } : {}),
+    ...(query.bloodGroup ? { bloodGroup: query.bloodGroup } : {}),
+    ...(query.district ? { district: exactLocation(query.district) } : {}),
+    ...(query.upazila ? { upazila: exactLocation(query.upazila) } : {}),
   };
   const [donors, total] = await Promise.all([
     userSchema
@@ -33,6 +34,7 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
           bloodGroup: 1,
           district: 1,
           upazila: 1,
+          donationAvailability: 1,
         },
       })
       .sort({ _id: 1 })
@@ -42,12 +44,13 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
     userSchema.countDocuments(filter),
   ]);
   return {
-    donors: donors.map(({ name, image, bloodGroup, district, upazila }) => ({
+    donors: donors.map(({ name, image, bloodGroup, district, upazila, donationAvailability }) => ({
       name,
       image: image ?? null,
       bloodGroup,
       district,
       upazila,
+      donationAvailability: donationAvailability ?? true,
     })),
     pagination: {
       page: query.page,

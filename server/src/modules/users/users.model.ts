@@ -31,9 +31,10 @@ export interface User {
 export const userSchema = db.collection<User>("users");
 
 export const donorSearchQuerySchema = z.object({
-  bloodGroup: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]),
-  district: z.string().trim().min(1).max(100),
-  upazila: z.string().trim().min(1).max(100),
+  search: z.string().trim().max(100).optional(),
+  bloodGroup: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]).optional(),
+  district: z.string().trim().min(1).max(100).optional(),
+  upazila: z.string().trim().min(1).max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });

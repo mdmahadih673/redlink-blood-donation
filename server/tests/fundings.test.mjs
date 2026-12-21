@@ -277,6 +277,51 @@ test(
     const donor = await signup("funding-donor@example.test");
     const other = await signup("funding-other@example.test");
     const db = mongo.db("redlink_funding_test");
+    const users = db.collection("users");
+    await users.updateOne(
+      { $or: [{ id: donor.id }, { _id: new ObjectId(donor.id) }] },
+      { $set: { name: "Directory Donor", role: "donor", status: "active", bloodGroup: "B-", district: "Rangpur", upazila: "Mithapukur", donationAvailability: true } },
+    );
+    await users.insertMany(Array.from({ length: 11 }, (_, index) => ({
+      _id: new ObjectId(),
+      id: `directory-donor-${index}`,
+      name: `Directory Donor ${String(index + 1).padStart(2, "0")}`,
+      email: `directory-${index}@example.test`,
+      role: "donor",
+      status: "active",
+      image: null,
+      bloodGroup: index % 2 ? "B-" : "A+",
+      district: "Rangpur",
+      upazila: "Mithapukur",
+      donationAvailability: index % 2 === 0,
+      medicalHistory: "private test data",
+      emergencyContact: "private test data",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })));
+    await users.insertOne({
+      _id: new ObjectId(), id: "directory-volunteer", name: "Directory Volunteer",
+      email: "volunteer@example.test", role: "volunteer", status: "active",
+      bloodGroup: "A+", district: "Rangpur", upazila: "Mithapukur",
+      donationAvailability: true, createdAt: new Date(), updatedAt: new Date(),
+    });
+    await users.insertOne({
+      _id: new ObjectId(), id: "directory-blocked-donor", name: "Blocked Donor",
+      email: "blocked@example.test", role: "donor", status: "blocked",
+      bloodGroup: "A+", district: "Rangpur", upazila: "Mithapukur",
+      donationAvailability: true, createdAt: new Date(), updatedAt: new Date(),
+    });
+    const directoryPage = await (await call("/users/search?page=1&limit=10")).json();
+    assert.equal(directoryPage.pagination.total, 13);
+    assert.equal(directoryPage.donors.length, 10);
+    assert.equal(directoryPage.pagination.totalPages, 2);
+    assert.equal(directoryPage.donors.some((user) => "email" in user || "medicalHistory" in user || "emergencyContact" in user), false);
+    const directoryPageTwo = await (await call("/users/search?page=2&limit=10")).json();
+    assert.equal(directoryPageTwo.donors.length, 3);
+    assert.equal(directoryPage.donors.some((user) => user.donationAvailability === false), true);
+    assert.equal((await (await call("/users/search?search=Directory%20Donor%2007")).json()).pagination.total, 1);
+    assert.equal((await (await call("/users/search?bloodGroup=A%2B")).json()).pagination.total, 6);
+    assert.equal((await (await call("/users/search?search=no-such-donor")).json()).donors.length, 0);
     // Reuse the indexes described in the existing database design.
     await db
       .collection("payments")

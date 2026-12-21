@@ -1,5 +1,6 @@
 import { Suspense, type ReactNode } from "react";
 import { requireRoles } from "@/lib/route-access";
+import DonorDashboardLayout from "@/components/dashboard/DonorDashboardLayout";
 
 export default function DashboardLayout({ children }: { children: ReactNode }) {
   return (
@@ -10,7 +11,11 @@ export default function DashboardLayout({ children }: { children: ReactNode }) {
 }
 
 async function DashboardAccessGate({ children }: { children: ReactNode }) {
-  await requireRoles(["donor", "volunteer", "admin"], "/");
+  const session = await requireRoles(["donor", "volunteer", "admin"], "/");
+
+  if (session.user.role === "donor") {
+    return <DonorDashboardLayout>{children}</DonorDashboardLayout>;
+  }
 
   return children;
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ArrowUpRight, ClipboardList, HeartHandshake, House, UserRound } from "lucide-react";
 import { requireRoles } from "@/lib/route-access";
+import { DonorDashboardOverview } from "@/components/dashboard/DonorDashboardPages";
 
 export default async function DashboardPage() {
   const session = await requireRoles(["donor", "volunteer", "admin"]);
@@ -9,6 +10,10 @@ export default async function DashboardPage() {
 
   if (role === "admin") {
     redirect("/admin/dashboard");
+  }
+
+  if (role === "donor") {
+    return <DonorDashboardOverview name={session.user.name || "Donor"} />;
   }
 
   const isVolunteer = role === "volunteer";

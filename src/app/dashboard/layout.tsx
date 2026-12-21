@@ -17,6 +17,10 @@ async function DashboardAccessGate({ children }: { children: ReactNode }) {
     return <DonorDashboardLayout>{children}</DonorDashboardLayout>;
   }
 
+  if (session.user.role === "volunteer") {
+    return <DonorDashboardLayout role="volunteer">{children}</DonorDashboardLayout>;
+  }
+
   return children;
 }
 

@@ -1,6 +1,7 @@
 import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
 import router from "./Route/index.js";
+import { fundingController } from "./modules/fundings/fundings.controller.js";
 
 const app: Express = express();
 
@@ -18,6 +19,8 @@ app.use(
   }),
 );
 
+// Stripe signs the original bytes, so this route must precede JSON parsing.
+app.post("/api/v1/fundings/webhook", express.raw({ type: "application/json" }), fundingController.webhook);
 app.use(express.json());
 
 app.use("/api/v1/", router);

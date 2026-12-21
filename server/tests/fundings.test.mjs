@@ -1,0 +1,447 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createHmac, randomUUID } from "node:crypto";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { mkdtemp, rm } from "node:fs/promises";
+import http from "node:http";
+import https from "node:https";
+import net from "node:net";
+import os from "node:os";
+import path from "node:path";
+import { MongoClient } from "mongodb";
+
+// Set MONGOD_BINARY to a local mongod executable. This test uses only a
+// temporary database and intercepts Stripe HTTP requests locally.
+async function listen(server) {
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  return server.address().port;
+}
+async function unusedPort() {
+  const server = net.createServer();
+  const port = await listen(server);
+  await new Promise((resolve) => server.close(resolve));
+  return port;
+}
+const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const close = (server) => new Promise((resolve) => server.close(resolve));
+
+test(
+  "funding checkout and signed webhook lifecycle",
+  { timeout: 90000 },
+  async (t) => {
+    const binary = process.env.MONGOD_BINARY;
+    assert.ok(binary, "Set MONGOD_BINARY to the local mongod executable");
+    const dir = await mkdtemp(path.join(os.tmpdir(), "redlink-funding-test-"));
+    const servers = [];
+    let mongod;
+    let mongo;
+    const originalRequest = https.request;
+    t.after(async () => {
+      https.request = originalRequest;
+      await Promise.all(servers.map(close));
+      await mongo?.close();
+      if (mongod && mongod.exitCode === null) {
+        const exited = once(mongod, "exit");
+        mongod.kill();
+        await exited;
+      }
+      if (
+        path.dirname(dir) === os.tmpdir() &&
+        path.basename(dir).startsWith("redlink-funding-test-")
+      ) {
+        await rm(dir, {
+          recursive: true,
+          force: true,
+          maxRetries: 10,
+          retryDelay: 200,
+        });
+      }
+    });
+    const mongoPort = await unusedPort();
+    mongod = spawn(
+      binary,
+      [
+        "--dbpath",
+        dir,
+        "--port",
+        String(mongoPort),
+        "--bind_ip",
+        "127.0.0.1",
+        "--replSet",
+        "rs0",
+        "--quiet",
+      ],
+      { stdio: "ignore" },
+    );
+    let launchError;
+    mongod.on("error", (error) => {
+      launchError = error;
+    });
+    const uri = `mongodb://127.0.0.1:${mongoPort}/?directConnection=true`;
+    for (let i = 0; i < 100; i++) {
+      if (launchError) throw launchError;
+      try {
+        mongo = new MongoClient(uri, { serverSelectionTimeoutMS: 500 });
+        await mongo.connect();
+        break;
+      } catch {
+        await mongo?.close();
+        await delay(100);
+      }
+    }
+    assert.ok(mongo);
+    await mongo.db("admin").command({
+      replSetInitiate: {
+        _id: "rs0",
+        members: [{ _id: 0, host: `127.0.0.1:${mongoPort}` }],
+      },
+    });
+    for (let i = 0; i < 100; i++) {
+      if ((await mongo.db("admin").command({ hello: 1 })).isWritablePrimary)
+        break;
+      await delay(100);
+    }
+
+    let auth;
+    const authServer = http.createServer(async (req, res) => {
+      try {
+        const chunks = [];
+        for await (const chunk of req) chunks.push(chunk);
+        const body = Buffer.concat(chunks);
+        const request = new Request(
+          `http://127.0.0.1:${authServer.address().port}${req.url}`,
+          {
+            method: req.method,
+            headers: req.headers,
+            ...(body.length ? { body } : {}),
+          },
+        );
+        const response = await auth.handler(request);
+        res.statusCode = response.status;
+        response.headers.forEach((value, key) => {
+          if (key !== "set-cookie") res.setHeader(key, value);
+        });
+        const cookies = response.headers.getSetCookie();
+        if (cookies.length) res.setHeader("set-cookie", cookies);
+        res.end(Buffer.from(await response.arrayBuffer()));
+      } catch {
+        res.writeHead(500).end();
+      }
+    });
+    servers.push(authServer);
+    const authPort = await listen(authServer);
+    const authUrl = `http://127.0.0.1:${authPort}`;
+    Object.assign(process.env, {
+      MONGODB_URL: uri,
+      MONGODB_NAME: "redlink_funding_test",
+      BETTER_AUTH_URL: authUrl,
+      BETTER_AUTH_SECRET: "isolated-test-secret-32-characters-long",
+      NEXT_AUTH_URL: authUrl,
+      CLIENT_ORIGIN: "http://localhost:3000",
+      STRIPE_SECRET_KEY: "sk_test_local_mock",
+      STRIPE_WEBHOOK_SECRET: "whsec_local_mock",
+    });
+    ({ auth } = await import("../../client/src/lib/auth.ts"));
+
+    const sessions = new Map();
+    let creations = 0;
+    const stripeServer = http.createServer(async (req, res) => {
+      const chunks = [];
+      for await (const chunk of req) chunks.push(chunk);
+      const key = req.headers["idempotency-key"];
+      res.setHeader("content-type", "application/json");
+      if (req.method === "POST" && req.url === "/v1/checkout/sessions") {
+        const params = new URLSearchParams(Buffer.concat(chunks).toString());
+        assert.equal(params.get("mode"), "payment");
+        assert.equal(params.get("success_url"), "http://localhost:3000/funding/success?session_id={CHECKOUT_SESSION_ID}");
+        assert.ok(key);
+        if (!sessions.has(key)) {
+          creations++;
+          const id = `cs_test_local_session_${creations}`;
+          sessions.set(key, {
+            id,
+            object: "checkout.session",
+            status: "open",
+            url: "https://checkout.stripe.com/c/pay/local",
+            payment_intent: null,
+          });
+        }
+        res.end(JSON.stringify(sessions.get(key)));
+        return;
+      }
+      const session = [...sessions.values()].find(
+        (item) => req.url === `/v1/checkout/sessions/${item.id}`,
+      );
+      res
+        .writeHead(session ? 200 : 404)
+        .end(JSON.stringify(session ?? { error: { message: "Not found" } }));
+    });
+    servers.push(stripeServer);
+    const stripePort = await listen(stripeServer);
+    https.request = function (options, callback) {
+      if (options.host === "api.stripe.com") {
+        return http.request(
+          { ...options, host: "127.0.0.1", port: stripePort, agent: undefined },
+          callback,
+        );
+      }
+      return originalRequest.call(https, options, callback);
+    };
+
+    const { default: app } = await import("../src/app.ts");
+    const apiServer = http.createServer(app);
+    servers.push(apiServer);
+    const apiPort = await listen(apiServer);
+    const api = `http://127.0.0.1:${apiPort}/api/v1`;
+    async function signup(email) {
+      const response = await fetch(`${authUrl}/api/auth/sign-up/email`, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: authUrl },
+        body: JSON.stringify({
+          name: "Test Donor",
+          email,
+          password: "local-test-password",
+          bloodGroup: "B-",
+          district: "Rangpur",
+          upazila: "Mithapukur",
+        }),
+      });
+      const body = await response.json();
+      assert.equal(response.status, 200, JSON.stringify(body));
+      // A response can set the same cookie twice. Browsers retain the last value.
+      const cookieJar = new Map(
+        response.headers.getSetCookie().map((v) => {
+          const pair = v.split(";")[0];
+          return [pair.slice(0, pair.indexOf("=")), pair];
+        }),
+      );
+      const cookie = [...cookieJar.values()].join("; ");
+      const session = await fetch(`${authUrl}/api/auth/get-session`, {
+        headers: { cookie },
+      });
+      const sessionBody = await session.json();
+      assert.equal(
+        sessionBody?.user?.id,
+        body.user.id,
+        `Session not found: HTTP ${session.status}, cookies ${response.headers
+          .getSetCookie()
+          .map((v) => v.split("=")[0])
+          .join(",")}, token present ${!!body.token}`,
+      );
+      return { id: body.user.id, cookie };
+    }
+    async function call(
+      route,
+      { cookie, body, method = "GET", headers = {} } = {},
+    ) {
+      return fetch(`${api}${route}`, {
+        method,
+        headers: {
+          ...(cookie ? { cookie } : {}),
+          ...(body ? { "content-type": "application/json" } : {}),
+          ...headers,
+        },
+        ...(body
+          ? { body: typeof body === "string" ? body : JSON.stringify(body) }
+          : {}),
+      });
+    }
+    assert.equal(
+      (
+        await call("/fundings/create-checkout-session", {
+          method: "POST",
+          body: {},
+        })
+      ).status,
+      401,
+    );
+    const donor = await signup("funding-donor@example.test");
+    const other = await signup("funding-other@example.test");
+    const db = mongo.db("redlink_funding_test");
+    // Reuse the indexes described in the existing database design.
+    await db
+      .collection("payments")
+      .createIndex({ providerSessionId: 1 }, { unique: true });
+    await db
+      .collection("payments")
+      .createIndex(
+        { providerPaymentIntentId: 1 },
+        { unique: true, sparse: true },
+      );
+    await db
+      .collection("fundings")
+      .createIndex({ stripePaymentId: 1 }, { unique: true, sparse: true });
+    const input = { amount: 2500, currency: "usd", requestId: randomUUID() };
+    assert.equal(
+      (
+        await call("/fundings/create-checkout-session", {
+          cookie: donor.cookie,
+          method: "POST",
+          body: { ...input, amount: -1 },
+        })
+      ).status,
+      400,
+    );
+    for (let i = 0; i < 2; i++) {
+      const response = await call("/fundings/create-checkout-session", {
+        cookie: donor.cookie,
+        method: "POST",
+        body: input,
+      });
+      assert.equal(response.status, 200, await response.text());
+    }
+    assert.equal(creations, 1);
+    assert.equal(
+      (
+        await call("/fundings/create-checkout-session", {
+          cookie: donor.cookie,
+          method: "POST",
+          body: { ...input, amount: 3000 },
+        })
+      ).status,
+      409,
+    );
+    const payment = await db
+      .collection("payments")
+      .findOne({ requestId: input.requestId });
+    assert.ok(payment?.providerSessionId);
+    const checkoutPath = `/fundings/checkout/${payment.providerSessionId}`;
+    assert.equal((await call(checkoutPath)).status, 401);
+    assert.equal((await call("/fundings/checkout/invalid", { cookie: donor.cookie })).status, 400);
+    const pending = await (await call(checkoutPath, { cookie: donor.cookie })).json();
+    assert.equal(pending.status, "pending");
+    assert.equal(pending.amount, 2500);
+    assert.equal(pending.currency, "usd");
+    assert.ok(pending.reference);
+    assert.ok(pending.paymentDate);
+    assert.equal(
+      (
+        await call(`/fundings/checkout/${payment.providerSessionId}`, {
+          cookie: other.cookie,
+        })
+      ).status,
+      404,
+    );
+    assert.equal(
+      (await call("/admin/payments", { cookie: donor.cookie })).status,
+      403,
+    );
+
+    async function webhook(type, overrides = {}, valid = true) {
+      const payload = JSON.stringify({
+        id: `evt_${randomUUID()}`,
+        object: "event",
+        type,
+        created: Math.floor(Date.now() / 1000),
+        data: {
+          object: {
+            id: "pi_local_success",
+            object: "payment_intent",
+            amount: 2500,
+            amount_received: 2500,
+            currency: "usd",
+            status: "succeeded",
+            metadata: {
+              redlinkFunding: "v1",
+              paymentId: String(payment._id),
+              userId: donor.id,
+            },
+            ...overrides,
+          },
+        },
+      });
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signature = createHmac(
+        "sha256",
+        valid ? "whsec_local_mock" : "wrong",
+      )
+        .update(`${timestamp}.${payload}`)
+        .digest("hex");
+      return call("/fundings/webhook", {
+        method: "POST",
+        body: payload,
+        headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
+      });
+    }
+    assert.equal(
+      (await webhook("payment_intent.succeeded", {}, false)).status,
+      400,
+    );
+    assert.equal(
+      (await webhook("payment_intent.succeeded", { amount: 9999 })).status,
+      400,
+    );
+    assert.equal(
+      (await webhook("payment_intent.succeeded", { amount_received: 1 }))
+        .status,
+      400,
+    );
+    assert.equal(
+      (
+        await webhook("payment_intent.payment_failed", {
+          status: "requires_payment_method",
+          amount_received: 0,
+        })
+      ).status,
+      200,
+    );
+    assert.equal(
+      (await db.collection("payments").findOne({ _id: payment._id })).status,
+      "failed",
+    );
+    const failed = await (await call(checkoutPath, { cookie: donor.cookie })).json();
+    assert.equal(failed.status, "failed");
+    const results = await Promise.all([
+      webhook("payment_intent.succeeded"),
+      webhook("payment_intent.succeeded"),
+    ]);
+    assert.deepEqual(
+      results.map((r) => r.status),
+      [200, 200],
+    );
+    assert.equal(await db.collection("fundings").countDocuments(), 1);
+    assert.equal(
+      (
+        await webhook("payment_intent.payment_failed", {
+          status: "requires_payment_method",
+        })
+      ).status,
+      200,
+    );
+    const status = await call(
+      `/fundings/checkout/${payment.providerSessionId}`,
+      { cookie: donor.cookie },
+    );
+    const confirmed = await status.json();
+    assert.equal(confirmed.status, "succeeded");
+    assert.equal(confirmed.reference, "pi_local_success");
+    assert.equal(confirmed.amount, 2500);
+    assert.ok(confirmed.paymentDate);
+    const list = await call("/fundings?page=1&limit=10", {
+      cookie: donor.cookie,
+    });
+    assert.equal((await list.json()).pagination.total, 1);
+    const mine = await (await call("/fundings?mine=true", { cookie: donor.cookie })).json();
+    const otherMine = await (await call("/fundings?mine=true", { cookie: other.cookie })).json();
+    assert.equal(mine.pagination.total, 1);
+    assert.equal(otherMine.pagination.total, 0);
+    await db
+      .collection("users")
+      .updateOne({ _id: payment.userId }, { $set: { role: "admin" } });
+    const admin = await call("/admin/payments", { cookie: donor.cookie });
+    assert.equal(admin.status, 200);
+    assert.equal((await admin.json()).payments[0].status, "succeeded");
+    assert.equal(
+      (
+        await call("/admin/payments", {
+          cookie: donor.cookie,
+          method: "POST",
+          body: {},
+        })
+      ).status,
+      404,
+    );
+  },
+);

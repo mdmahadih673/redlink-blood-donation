@@ -15,3 +15,14 @@ export interface FundingResponse {
     totalPages: number;
   };
 }
+
+export interface MyDonationDetails {
+  id: string;
+  amount: number;
+  currency: string;
+  date: string;
+  paymentStatus: string;
+  paymentProvider: string;
+  transactionReference: string;
+  purpose: string | null;
+}

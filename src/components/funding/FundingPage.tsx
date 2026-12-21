@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, CreditCard, Heart, LoaderCircle } from "lucide-react";
+import { ArrowLeft, CreditCard, Heart, Info, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
-import type { FundingResponse } from "@/types/funding";
+import type { FundingResponse, MyDonationDetails } from "@/types/funding";
 import { formatMoney } from "@/lib/money";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
@@ -31,6 +31,11 @@ export default function FundingPage({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [detailsId, setDetailsId] = useState<string | null>(null);
+  const [details, setDetails] = useState<MyDonationDetails | null>(null);
+  const [detailsLoading, setDetailsLoading] = useState(false);
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [detailsAttempt, setDetailsAttempt] = useState(0);
   const requestId = useRef<string | null>(null);
 
   const load = useCallback(
@@ -72,6 +77,32 @@ export default function FundingPage({
       controller.abort();
     };
   }, [load]);
+
+  useEffect(() => {
+    if (!detailsId) return;
+    const controller = new AbortController();
+    setDetails(null);
+    setDetailsError(null);
+    setDetailsLoading(true);
+    fetch(`${api}/api/v1/fundings/mine/${encodeURIComponent(detailsId)}`, {
+      credentials: "include",
+      cache: "no-store",
+      signal: controller.signal,
+    })
+      .then(async (response) => {
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.message || "Unable to load donation details.");
+        return body as MyDonationDetails;
+      })
+      .then((body) => { if (!controller.signal.aborted) setDetails(body); })
+      .catch((err: unknown) => {
+        if (!controller.signal.aborted) {
+          setDetailsError(err instanceof Error ? err.message : "Unable to load donation details.");
+        }
+      })
+      .finally(() => { if (!controller.signal.aborted) setDetailsLoading(false); });
+    return () => controller.abort();
+  }, [detailsId, detailsAttempt]);
 
   async function give(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -239,6 +270,16 @@ export default function FundingPage({
                   <span className="font-bold text-red-700">
                     {formatMoney(record.amount, record.currency)}
                   </span>
+                  {mine && (
+                    <button
+                      type="button"
+                      aria-label={`View donation details for ${formatMoney(record.amount, record.currency)}`}
+                      onClick={() => setDetailsId(record.id)}
+                      className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-slate-500 transition hover:bg-red-50 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
+                    >
+                      <Info size={18} aria-hidden="true" />
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>
@@ -266,6 +307,55 @@ export default function FundingPage({
           )}
         </section>
       </div>
+      {mine && detailsId && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4"
+          onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailsId(null); }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="donation-details-title"
+            className="w-full max-w-lg rounded-t-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:rounded-2xl sm:p-6"
+            onKeyDown={(event) => { if (event.key === "Escape") setDetailsId(null); }}
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <p className="text-xs font-bold uppercase tracking-wider text-red-700">My donations</p>
+                <h2 id="donation-details-title" className="mt-1 text-xl font-bold text-slate-900">Donation details</h2>
+              </div>
+              <button type="button" aria-label="Close donation details" onClick={() => setDetailsId(null)} className="rounded-full p-2 text-slate-500 hover:bg-slate-100 hover:text-slate-900">
+                <X size={19} />
+              </button>
+            </div>
+            {detailsLoading ? (
+              <div className="mt-6 flex items-center gap-2 text-sm text-slate-600" role="status"><LoaderCircle size={17} className="animate-spin motion-reduce:animate-none" /> Loading donation details…</div>
+            ) : detailsError ? (
+              <div className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800" role="alert">
+                <p>{detailsError}</p>
+                <button type="button" onClick={() => setDetailsAttempt((value) => value + 1)} className="mt-2 font-semibold underline">Try again</button>
+              </div>
+            ) : details ? (
+              <dl className="mt-5 divide-y divide-slate-100 rounded-xl bg-slate-50 px-4">
+                {[
+                  ["Amount", formatMoney(details.amount, details.currency)],
+                  ["Currency", details.currency.toUpperCase()],
+                  ["Date", new Date(details.date).toLocaleString("en-GB")],
+                  ["Payment status", details.paymentStatus],
+                  ["Payment method", details.paymentProvider],
+                  ["Transaction reference", details.transactionReference],
+                  ["Purpose", details.purpose || "Not recorded"],
+                ].map(([label, value]) => (
+                  <div key={label} className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4">
+                    <dt className="shrink-0 text-sm text-slate-500">{label}</dt>
+                    <dd className="break-all text-sm font-semibold text-slate-900 sm:text-right">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </section>
+        </div>
+      )}
     </main>
   );
 }

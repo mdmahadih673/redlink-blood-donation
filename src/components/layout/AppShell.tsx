@@ -1,10 +1,14 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 
 export function AppShell({ children }: { children: ReactNode }) {
+  return <Suspense fallback={children}><AppShellContent>{children}</AppShellContent></Suspense>;
+}
+
+function AppShellContent({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const isHome = pathname === "/";
   const isAdmin = pathname.startsWith("/admin");

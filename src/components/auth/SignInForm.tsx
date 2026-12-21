@@ -49,7 +49,8 @@ export function SignInForm() {
       }
 
       toast.success("Signed in successfully");
-      router.push("/");
+      const returnTo = new URLSearchParams(window.location.search).get("returnTo");
+      router.push(returnTo && /^\/donation-requests\/[a-f\d]{24}$/i.test(returnTo) ? returnTo : "/");
       router.refresh();
     } catch {
       const msg = "Unable to connect to the server. Please try again.";

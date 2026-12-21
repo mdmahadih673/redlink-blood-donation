@@ -8,6 +8,7 @@ import {
   Eye,
   LoaderCircle,
   MapPin,
+  Pencil,
   Search,
   Trash2,
   X,
@@ -19,6 +20,7 @@ import type {
   AdminDonationRequestStatus,
 } from "@/types/admin";
 import { Input } from "@/components/ui/input";
+import DonationRequestEditForm, { type DonationRequestEditValues } from "./DonationRequestEditForm";
 import {
   Select,
   SelectContent,
@@ -76,6 +78,9 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   const [busyId, setBusyId] = useState<string | null>(null);
   const [details, setDetails] = useState<AdminDonationRequestRecord | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<AdminDonationRequestRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
   const reduceMotion = useReducedMotion();
@@ -116,6 +121,8 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   }), [data]);
 
   const openDetails = async (request: AdminDonationRequestRecord) => {
+    setIsEditing(false);
+    setEditError(null);
     setDetailsLoading(true);
     setDetails(request);
     try {
@@ -130,6 +137,39 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       toast.error(error instanceof Error ? error.message : "Could not load request details.");
     } finally {
       setDetailsLoading(false);
+    }
+  };
+
+  const closeDetails = () => {
+    if (savingEdit) return;
+    setDetails(null);
+    setIsEditing(false);
+    setEditError(null);
+  };
+
+  const saveEdit = async (values: DonationRequestEditValues) => {
+    if (!details || volunteer || details.status !== "pending" || savingEdit) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const response = await fetch(`${api}/api/v1/donation-requests/${details.id}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(values),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || "Could not update donation request.");
+      setDetails(body as AdminDonationRequestRecord);
+      setIsEditing(false);
+      toast.success("Donation request updated.");
+      await load();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Could not update donation request.";
+      setEditError(message);
+      toast.error(message);
+    } finally {
+      setSavingEdit(false);
     }
   };
 
@@ -244,13 +284,13 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       </div>
 
       <AnimatePresence>
-        {details && <motion.div className="fixed inset-0 z-[70] flex justify-end bg-slate-950/35" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) setDetails(null); }}>
+        {details && <motion.div className="fixed inset-0 z-[70] flex justify-end bg-slate-950/35" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails(); }}>
           <motion.aside initial={{ x: 36, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 36, opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl sm:p-7">
-            <div className="flex items-start justify-between"><div><p className="text-xs font-semibold text-[#DC2626]">Donation request · #{details.id.slice(-8)}</p><h3 className="mt-1 text-xl font-bold">Request details</h3></div><button onClick={() => setDetails(null)} aria-label="Close details" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
-            {detailsLoading ? <div className="grid min-h-64 place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading details…</div> : <><div className="mt-5 flex items-center justify-between rounded-xl bg-[#FFF8F8] p-4"><div><p className="text-xs text-slate-500">Patient</p><p className="mt-1 font-semibold">{details.recipientName}</p></div><span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-[#B91C1C] shadow-sm">{details.bloodGroup}</span></div>
+            <div className="flex items-start justify-between"><div><p className="text-xs font-semibold text-[#DC2626]">Donation request · #{details.id.slice(-8)}</p><h3 className="mt-1 text-xl font-bold">{isEditing ? "Edit request" : "Request details"}</h3></div><button onClick={closeDetails} disabled={savingEdit} aria-label="Close details" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
+            {detailsLoading ? <div className="grid min-h-64 place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading details…</div> : isEditing && !volunteer ? <DonationRequestEditForm request={details} saving={savingEdit} error={editError} onCancel={() => { setIsEditing(false); setEditError(null); }} onSave={saveEdit} /> : <><div className="mt-5 flex items-center justify-between rounded-xl bg-[#FFF8F8] p-4"><div><p className="text-xs text-slate-500">Patient</p><p className="mt-1 font-semibold">{details.recipientName}</p></div><span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-[#B91C1C] shadow-sm">{details.bloodGroup}</span></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">{[["Requester", details.requesterName], ["Requester email", details.requesterEmail], ["District", details.recipientDistrict], ["Upazila", details.recipientUpazila], ["Hospital", details.hospitalName], ["Required date", `${formatDate(details.donationDate)} · ${details.donationTime}`], ["Created", formatDate(details.createdAt, true)], ["Updated", formatDate(details.updatedAt, true)], ["Assigned donor", details.donorName || "Not assigned"], ["Donor email", details.donorEmail || "—"]].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p><p className="mt-1 break-words text-sm font-medium text-slate-700">{value || "—"}</p></div>)}</div>
               <div className="mt-3 rounded-xl border border-slate-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Full address</p><p className="mt-1 flex gap-2 text-sm text-slate-700"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />{details.fullAddress || "—"}</p></div><div className="mt-3 rounded-xl border border-slate-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Request message</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{details.requestMessage || "—"}</p></div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="flex items-center gap-2 text-xs text-slate-500"><CalendarDays className="h-4 w-4" /><span>Status: <strong className="text-slate-700">{statusLabels[details.status]}</strong></span></div><div className="flex items-center gap-2">{statusChoices(details.status).length > 0 && <Select disabled={busyId === details.id} onValueChange={(value) => void updateStatus(details, String(value))}><SelectTrigger aria-label={`Update status for ${details.recipientName}`} className="h-8 w-36 border-slate-200 bg-white px-2 text-xs"><SelectValue placeholder={busyId === details.id ? "Saving…" : "Update status"} /></SelectTrigger><SelectContent>{statusChoices(details.status).map((next) => <SelectItem key={next} value={next}>{statusLabels[next]}</SelectItem>)}</SelectContent></Select>}{!volunteer && details.status === "pending" && <button type="button" onClick={() => setDeleteTarget(details)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" />Delete request</button>}</div></div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="flex items-center gap-2 text-xs text-slate-500"><CalendarDays className="h-4 w-4" /><span>Status: <strong className="text-slate-700">{statusLabels[details.status]}</strong></span></div><div className="flex items-center gap-2">{statusChoices(details.status).length > 0 && <Select disabled={busyId === details.id} onValueChange={(value) => void updateStatus(details, String(value))}><SelectTrigger aria-label={`Update status for ${details.recipientName}`} className="h-8 w-36 border-slate-200 bg-white px-2 text-xs"><SelectValue placeholder={busyId === details.id ? "Saving…" : "Update status"} /></SelectTrigger><SelectContent>{statusChoices(details.status).map((next) => <SelectItem key={next} value={next}>{statusLabels[next]}</SelectItem>)}</SelectContent></Select>}{!volunteer && details.status === "pending" && <button type="button" onClick={() => { setEditError(null); setIsEditing(true); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Pencil className="h-3.5 w-3.5" />Edit request</button>}{!volunteer && details.status === "pending" && <button type="button" onClick={() => setDeleteTarget(details)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" />Delete request</button>}</div></div>
             </>}
           </motion.aside>
         </motion.div>}

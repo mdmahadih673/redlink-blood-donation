@@ -1,0 +1,137 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Droplet, MapPin, Search } from "lucide-react";
+import { BLOOD_GROUPS, type PublicDonorsResponse } from "@/types/donor";
+
+const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
+
+export default function DonorsDirectory() {
+  const [search, setSearch] = useState("");
+  const [bloodGroup, setBloodGroup] = useState("");
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<PublicDonorsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setError(null);
+      const query = new URLSearchParams({ page: String(page), limit: "12" });
+      if (search.trim()) query.set("search", search.trim());
+      if (bloodGroup) query.set("bloodGroup", bloodGroup);
+      try {
+        const response = await fetch(`${api}/api/v1/users/search?${query}`, {
+          credentials: "omit",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const body = await response.json();
+        if (!response.ok) throw new Error(body.message || "Unable to load donors.");
+        if (!controller.signal.aborted) setData(body as PublicDonorsResponse);
+      } catch (cause) {
+        if (!controller.signal.aborted) {
+          setError(cause instanceof Error ? cause.message : "Unable to load donors.");
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }, search ? 250 : 0);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [search, bloodGroup, page, retry]);
+
+  const totalPages = Math.max(1, data?.pagination.totalPages ?? 0);
+
+  return (
+    <main className="min-h-screen bg-[#F7F8FA] px-4 py-8 text-[#0F172A] sm:px-6">
+      <div className="mx-auto max-w-6xl">
+        <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#DC2626]">RedLink community</p>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Find blood donors</h1>
+        <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
+
+        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row">
+          <label className="relative flex-1">
+            <Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
+            <input
+              aria-label="Search donor name"
+              className={`${control} w-full pl-9`}
+              placeholder="Search by donor name"
+              value={search}
+              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+            />
+          </label>
+          <select
+            aria-label="Filter by blood group"
+            className={`${control} sm:min-w-48`}
+            value={bloodGroup}
+            onChange={(event) => { setBloodGroup(event.target.value); setPage(1); }}
+          >
+            <option value="">All blood groups</option>
+            {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+          </select>
+        </div>
+
+        {loading ? (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading donors">
+            {Array.from({ length: 6 }, (_, index) => (
+              <div key={index} className="animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="flex items-center gap-3"><div className="h-12 w-12 rounded-full bg-slate-200" /><div className="flex-1"><div className="h-4 w-2/3 rounded bg-slate-200" /><div className="mt-2 h-3 w-1/3 rounded bg-slate-100" /></div></div>
+                <div className="mt-5 h-4 w-3/4 rounded bg-slate-100" />
+                <div className="mt-4 h-7 w-28 rounded-full bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : error ? (
+          <div role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
+            {error}<button className="ml-2 font-semibold underline" onClick={() => setRetry((value) => value + 1)}>Try again</button>
+          </div>
+        ) : !data?.donors.length ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <Droplet className="mx-auto h-8 w-8 text-red-500" />
+            <h2 className="mt-3 font-semibold">No donors found</h2>
+            <p className="mt-1 text-sm text-slate-500">Try another name or blood group.</p>
+          </div>
+        ) : (
+          <>
+            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {data.donors.map((donor, index) => (
+                <article key={`${donor.name}-${index}`} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:shadow-md">
+                  <div className="flex items-center gap-3">
+                    {donor.image ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={donor.image} alt="" className="h-12 w-12 rounded-full border border-slate-100 object-cover" />
+                    ) : (
+                      <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-[#FEF2F2] text-sm font-bold text-[#B91C1C]">{donor.name.slice(0, 1).toUpperCase()}</span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <h2 className="truncate font-semibold text-slate-900">{donor.name}</h2>
+                      <p className="mt-1 flex items-center gap-1 text-sm text-slate-500"><MapPin aria-hidden="true" className="h-3.5 w-3.5 text-[#DC2626]" />{[donor.upazila, donor.district].filter(Boolean).join(", ") || "Location not provided"}</p>
+                    </div>
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-[#FEF2F2] px-2.5 py-1.5 text-sm font-bold text-[#B91C1C]"><Droplet aria-hidden="true" className="h-3.5 w-3.5" />{donor.bloodGroup ?? "—"}</span>
+                  </div>
+                  <p className={`mt-5 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${donor.donationAvailability ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
+                    {donor.donationAvailability ? "Available to donate" : "Currently unavailable"}
+                  </p>
+                </article>
+              ))}
+            </div>
+            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">
+              <span>{data.pagination.total} active donors · Page {data.pagination.page} of {totalPages}</span>
+              <div className="flex gap-2">
+                <button className={`${control} disabled:opacity-40`} disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>Previous</button>
+                <button className={`${control} disabled:opacity-40`} disabled={page >= totalPages} onClick={() => setPage((value) => value + 1)}>Next</button>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </main>
+  );
+}

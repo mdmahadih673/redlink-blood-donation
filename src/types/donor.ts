@@ -10,6 +10,25 @@ export const BLOOD_GROUPS = [
 ] as const;
 export type BloodGroup = (typeof BLOOD_GROUPS)[number];
 
+export interface PublicDonor {
+  name: string;
+  image: string | null;
+  bloodGroup?: BloodGroup | null;
+  district?: string | null;
+  upazila?: string | null;
+  donationAvailability: boolean;
+}
+
+export interface PublicDonorsResponse {
+  donors: PublicDonor[];
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
 export interface DonorProfile {
   bloodGroup?: BloodGroup | null;
   district?: string;

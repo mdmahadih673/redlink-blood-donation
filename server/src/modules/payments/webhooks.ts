@@ -28,6 +28,7 @@ async function confirmPayment(payment: PaymentDocument, intentId: string, date: 
       { $setOnInsert: {
         userId: payment.userId, userName: payment.userName, amount: payment.amount,
         currency: payment.currency, stripePaymentId: intentId, fundingDate: date, createdAt: date,
+        ...(payment.purpose ? { purpose: payment.purpose } : {}),
       } },
       { upsert: true },
     );
@@ -51,6 +52,7 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, dat
   const intentId = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
   if (session.mode !== "payment" || payment.providerSessionId !== session.id ||
     payment.amount !== session.amount_total || payment.currency !== session.currency ||
+    (payment.purpose && session.metadata?.purpose !== payment.purpose) ||
     (payment.providerPaymentIntentId && payment.providerPaymentIntentId !== intentId)) {
     throw new FundingError(400, "Stripe checkout does not match the funding request.");
   }
@@ -88,6 +90,7 @@ export async function processFundingWebhook(raw: Buffer, signature: string) {
   const payment = await findPayment(intent.metadata);
   if (!payment) return;
   if (payment.amount !== intent.amount || payment.currency !== intent.currency ||
+    (payment.purpose && intent.metadata?.purpose !== payment.purpose) ||
     (payment.providerPaymentIntentId && payment.providerPaymentIntentId !== intent.id)) {
     throw new FundingError(400, "Stripe payment does not match the funding request.");
   }

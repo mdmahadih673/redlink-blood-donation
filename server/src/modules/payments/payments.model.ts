@@ -12,6 +12,7 @@ export interface PaymentDocument {
   fundingId?: ObjectId;
   amount: number;
   currency: "usd";
+  purpose?: string;
   provider: "stripe";
   providerSessionId?: string;
   providerPaymentIntentId?: string;

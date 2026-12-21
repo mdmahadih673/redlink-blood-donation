@@ -27,14 +27,15 @@ export async function reconcileFundingCheckout(userId: string, sessionId: string
   if (session.status === "complete" && session.payment_status === "paid" && intent && typeof intent !== "string" &&
     intent.status === "succeeded" && intent.amount_received === payment.amount &&
     session.metadata?.paymentId === payment._id.toString() && session.metadata?.userId === payment.userId.toString() &&
-    intent.metadata?.paymentId === payment._id.toString() && intent.metadata?.userId === payment.userId.toString()) {
+    intent.metadata?.paymentId === payment._id.toString() && intent.metadata?.userId === payment.userId.toString() &&
+    (!payment.purpose || (session.metadata?.purpose === payment.purpose && intent.metadata?.purpose === payment.purpose))) {
     await applyCheckoutSession(session, new Date());
   }
 }
 
 export async function createFundingCheckout(
   user: User,
-  input: { amount: number; currency: "usd"; requestId: string },
+  input: { amount: number; currency: "usd"; requestId: string; purpose: string },
 ) {
   const stripe = getStripe();
   const origin = checkoutOrigin();
@@ -54,6 +55,7 @@ export async function createFundingCheckout(
           providerSessionId: `pending_${candidateId}`,
           amount: input.amount,
           currency: input.currency,
+          purpose: input.purpose,
           provider: "stripe",
           status: "pending",
           createdAt: new Date(),
@@ -67,16 +69,17 @@ export async function createFundingCheckout(
     payment = await payments.findOne({ userId, requestId: input.requestId });
   }
   if (!payment) throw new FundingError(500, "Could not initialize payment.");
-  if (payment.amount !== input.amount || payment.currency !== input.currency) {
+  if (payment.amount !== input.amount || payment.currency !== input.currency || payment.purpose !== input.purpose) {
     throw new FundingError(
       409,
-      "This payment request already has a different amount.",
+      "This payment request already has different details.",
     );
   }
   const metadata = {
     redlinkFunding: "v1",
     paymentId: payment._id.toString(),
     userId: userId.toString(),
+    ...(payment.purpose ? { purpose: payment.purpose } : {}),
   };
   if (payment.status === "succeeded" || payment.status === "refunded") {
     throw new FundingError(

@@ -156,6 +156,8 @@ test(
         const params = new URLSearchParams(Buffer.concat(chunks).toString());
         assert.equal(params.get("mode"), "payment");
         assert.equal(params.get("success_url"), "http://localhost:3000/funding/success?session_id={CHECKOUT_SESSION_ID}");
+        assert.equal(params.get("metadata[purpose]"), "Emergency Blood Support");
+        assert.equal(params.get("payment_intent_data[metadata][purpose]"), "Emergency Blood Support");
         assert.ok(key);
         if (!sessions.has(key)) {
           creations++;
@@ -166,6 +168,12 @@ test(
             status: "open",
             url: "https://checkout.stripe.com/c/pay/local",
             payment_intent: null,
+            metadata: {
+              redlinkFunding: params.get("metadata[redlinkFunding]"),
+              paymentId: params.get("metadata[paymentId]"),
+              userId: params.get("metadata[userId]"),
+              purpose: params.get("metadata[purpose]"),
+            },
           });
         }
         res.end(JSON.stringify(sessions.get(key)));
@@ -282,7 +290,7 @@ test(
     await db
       .collection("fundings")
       .createIndex({ stripePaymentId: 1 }, { unique: true, sparse: true });
-    const input = { amount: 2500, currency: "usd", requestId: randomUUID() };
+    const input = { amount: 2500, currency: "usd", requestId: randomUUID(), purpose: "Emergency Blood Support" };
     assert.equal(
       (
         await call("/fundings/create-checkout-session", {
@@ -302,12 +310,23 @@ test(
       assert.equal(response.status, 200, await response.text());
     }
     assert.equal(creations, 1);
+    assert.equal((await db.collection("payments").findOne({ requestId: input.requestId })).purpose, input.purpose);
     assert.equal(
       (
         await call("/fundings/create-checkout-session", {
           cookie: donor.cookie,
           method: "POST",
           body: { ...input, amount: 3000 },
+        })
+      ).status,
+      409,
+    );
+    assert.equal(
+      (
+        await call("/fundings/create-checkout-session", {
+          cookie: donor.cookie,
+          method: "POST",
+          body: { ...input, purpose: "Patient Assistance" },
         })
       ).status,
       409,
@@ -373,6 +392,7 @@ test(
               redlinkFunding: "v1",
               paymentId: String(payment._id),
               userId: donor.id,
+              purpose: payment.purpose,
             },
             ...overrides,
       }, valid);
@@ -408,7 +428,7 @@ test(
     const checkout = {
       id: payment.providerSessionId, object: "checkout.session", mode: "payment", status: "complete",
       payment_status: "paid", amount_total: 2500, currency: "usd", payment_intent: "pi_local_success",
-      metadata: { redlinkFunding: "v1", paymentId: String(payment._id), userId: donor.id },
+      metadata: { redlinkFunding: "v1", paymentId: String(payment._id), userId: donor.id, purpose: payment.purpose },
     };
     assert.equal((await deliver("checkout.session.completed", checkout, false)).status, 400);
     assert.equal((await deliver("checkout.session.completed", { ...checkout, amount_total: 1 })).status, 400);
@@ -422,6 +442,7 @@ test(
       [200, 200, 200],
     );
     assert.equal(await db.collection("fundings").countDocuments(), 1);
+    assert.equal((await db.collection("fundings").findOne({ stripePaymentId: "pi_local_success" })).purpose, input.purpose);
     assert.equal(
       (
         await webhook("payment_intent.payment_failed", {
@@ -458,7 +479,7 @@ test(
     assert.equal(ownDetailsBody.paymentStatus, "succeeded");
     assert.equal(ownDetailsBody.paymentProvider, "stripe");
     assert.equal(ownDetailsBody.transactionReference, "pi_local_success");
-    assert.equal(ownDetailsBody.purpose, null);
+    assert.equal(ownDetailsBody.purpose, input.purpose);
     assert.equal((await call(`/fundings/mine/${fundingId}`)).status, 401);
     assert.equal((await call(`/fundings/mine/${fundingId}`, { cookie: other.cookie })).status, 404);
     assert.equal((await call("/fundings/mine/not-an-object-id", { cookie: donor.cookie })).status, 400);
@@ -492,7 +513,7 @@ test(
     assert.equal(detail.funding.id, String(completedPayment.fundingId));
     assert.equal(detail.funding.amount, 2500);
     assert.equal(detail.funding.currency, "usd");
-    assert.equal(detail.funding.purpose, null);
+    assert.equal(detail.funding.purpose, input.purpose);
     assert.equal("clientSecret" in detail, false);
     assert.equal("paymentMethodDetails" in detail, false);
     const oldPaymentId = new ObjectId();
@@ -524,7 +545,7 @@ test(
     assert.equal(recovery.status, 200);
     const missed = await db.collection("payments").findOne({ requestId: recoveryId });
     const stripeSession = [...sessions.values()].find((s) => s.id === missed.providerSessionId);
-    const metadata = { redlinkFunding: "v1", paymentId: String(missed._id), userId: donor.id };
+    const metadata = { redlinkFunding: "v1", paymentId: String(missed._id), userId: donor.id, purpose: missed.purpose };
     Object.assign(stripeSession, {
       mode: "payment", status: "complete", payment_status: "paid", amount_total: 2500, currency: "usd", metadata,
       payment_intent: { id: "pi_recovered", status: "succeeded", amount_received: 2500, metadata },

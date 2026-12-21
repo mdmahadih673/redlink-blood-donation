@@ -9,6 +9,7 @@ export interface FundingDocument {
   amount: number;
   currency: "usd";
   stripePaymentId: string;
+  purpose?: string;
   fundingDate: Date;
   createdAt: Date;
 }
@@ -20,6 +21,13 @@ export const createFundingSchema = z
     amount: z.number().int().min(100).max(1_000_000),
     currency: z.literal("usd"),
     requestId: z.string().uuid(),
+    purpose: z.enum([
+      "General Donation",
+      "Emergency Blood Support",
+      "Patient Assistance",
+      "Medical Supplies",
+      "Awareness and Education",
+    ]).default("General Donation"),
   })
   .strict();
 

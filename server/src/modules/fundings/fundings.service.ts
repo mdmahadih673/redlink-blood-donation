@@ -63,6 +63,6 @@ export async function getMyFundingDetails(userId: string, fundingId: string) {
     paymentStatus: payment?.status ?? "succeeded",
     paymentProvider: payment?.provider ?? "stripe",
     transactionReference: funding.stripePaymentId,
-    purpose: null,
+    purpose: funding.purpose ?? null,
   };
 }

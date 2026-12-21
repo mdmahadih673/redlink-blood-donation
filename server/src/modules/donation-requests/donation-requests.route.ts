@@ -7,6 +7,7 @@ export const donationRequestsRouter = Router();
 donationRequestsRouter.get("/public", donationRequestsController.listPublic);
 donationRequestsRouter.use(requireAuth);
 donationRequestsRouter.get("/", donationRequestsController.list);
+donationRequestsRouter.get("/my-donations", donationRequestsController.listMyDonations);
 donationRequestsRouter.post("/", donationRequestsController.create);
 donationRequestsRouter.get("/:id", donationRequestsController.getById);
 donationRequestsRouter.patch("/:id", donationRequestsController.update);

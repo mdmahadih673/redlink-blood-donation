@@ -163,6 +163,55 @@ export async function loadDonationRequests(
   };
 }
 
+export async function loadMyDonations(query: DonationRequestsQuery, currentUser: User) {
+  const ids: (ObjectId | string)[] = [currentUser.id];
+  if (ObjectId.isValid(currentUser.id)) ids.push(new ObjectId(currentUser.id));
+  const filter: Filter<DonationRequestDocument> = {
+    donorId: { $in: ids },
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.bloodGroup ? { bloodGroup: query.bloodGroup } : {}),
+  };
+  if (query.search) {
+    const regex = { $regex: escapeRegex(query.search), $options: "i" };
+    filter.$or = [
+      { recipientName: regex },
+      { recipientDistrict: regex },
+      { recipientUpazila: regex },
+      { hospitalName: regex },
+      { bloodGroup: regex },
+    ];
+  }
+  const [requests, total] = await Promise.all([
+    donationRequestsCollection.find(filter)
+      .sort({ updatedAt: -1, _id: -1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .toArray(),
+    donationRequestsCollection.countDocuments(filter),
+  ]);
+  return {
+    requests: requests.map((request) => ({
+      id: request._id.toString(),
+      recipientName: request.recipientName,
+      recipientDistrict: request.recipientDistrict,
+      recipientUpazila: request.recipientUpazila,
+      hospitalName: request.hospitalName,
+      fullAddress: request.fullAddress,
+      bloodGroup: request.bloodGroup,
+      donationDate: request.donationDate,
+      donationTime: request.donationTime,
+      status: request.status,
+      updatedAt: request.updatedAt,
+    })),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: total ? Math.ceil(total / query.limit) : 0,
+    },
+  };
+}
+
 export async function loadPublicDonationRequests(query: Omit<DonationRequestsQuery, "status">) {
   const filter: Filter<DonationRequestDocument> = { status: "pending" };
   if (query.bloodGroup) filter.bloodGroup = query.bloodGroup;

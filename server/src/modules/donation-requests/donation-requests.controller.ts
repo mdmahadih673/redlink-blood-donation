@@ -14,6 +14,7 @@ import {
   DonationRequestActionError,
   loadDonationRequestById,
   loadDonationRequests,
+  loadMyDonations,
   loadPublicDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
@@ -101,6 +102,31 @@ const list = async (req: Request, res: Response) => {
     res.status(200).json(await loadDonationRequests(parsed.data, req.user));
   } catch (error) {
     respondWithError(res, error, "load donation requests");
+  }
+};
+
+const listMyDonations = async (req: Request, res: Response) => {
+  if (!req.user) {
+    res.status(401).json({ success: false, message: "Authentication required" });
+    return;
+  }
+  if (req.user.role !== "donor") {
+    res.status(403).json({ success: false, message: "Only donors can view their donations" });
+    return;
+  }
+  const parsed = donationRequestsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({
+      success: false,
+      message: parsed.error.issues[0]?.message ?? "Invalid query parameters",
+      errors: parsed.error.issues,
+    });
+    return;
+  }
+  try {
+    res.status(200).json(await loadMyDonations(parsed.data, req.user));
+  } catch (error) {
+    respondWithError(res, error, "load my donations");
   }
 };
 
@@ -309,4 +335,4 @@ const donate = async (req: Request, res: Response) => {
   }
 };
 
-export default { listPublic, create, list, getById, update, remove, updateStatus, donate };
+export default { listPublic, create, list, listMyDonations, getById, update, remove, updateStatus, donate };

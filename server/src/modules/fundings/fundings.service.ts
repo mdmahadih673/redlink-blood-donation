@@ -1,5 +1,6 @@
 import { ObjectId } from "mongodb";
 import { fundings } from "./fundings.model.js";
+import { payments } from "../payments/payments.model.js";
 
 export class FundingError extends Error {
   constructor(
@@ -38,5 +39,30 @@ export async function listFundings(page: number, limit: number, userId?: string)
       }),
     ),
     pagination: { page, limit, total, totalPages: Math.ceil(total / limit) },
+  };
+}
+
+export async function getMyFundingDetails(userId: string, fundingId: string) {
+  const ownerId = userObjectId(userId);
+  const funding = await fundings.findOne({
+    _id: new ObjectId(fundingId),
+    userId: ownerId,
+  });
+  if (!funding) return null;
+
+  const payment = await payments.findOne({
+    userId: ownerId,
+    $or: [{ fundingId: funding._id }, { providerPaymentIntentId: funding.stripePaymentId }],
+  });
+
+  return {
+    id: funding._id.toString(),
+    amount: funding.amount,
+    currency: funding.currency,
+    date: funding.fundingDate,
+    paymentStatus: payment?.status ?? "succeeded",
+    paymentProvider: payment?.provider ?? "stripe",
+    transactionReference: funding.stripePaymentId,
+    purpose: null,
   };
 }

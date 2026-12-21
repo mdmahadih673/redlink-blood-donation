@@ -438,6 +438,21 @@ test(
     const otherMine = await (await call("/fundings?mine=true", { cookie: other.cookie })).json();
     assert.equal(mine.pagination.total, 1);
     assert.equal(otherMine.pagination.total, 0);
+    const completedPayment = await db.collection("payments").findOne({ _id: payment._id });
+    const fundingId = String(completedPayment.fundingId);
+    const ownDetails = await call(`/fundings/mine/${fundingId}`, { cookie: donor.cookie });
+    assert.equal(ownDetails.status, 200);
+    const ownDetailsBody = await ownDetails.json();
+    assert.equal(ownDetailsBody.id, fundingId);
+    assert.equal(ownDetailsBody.amount, 2500);
+    assert.equal(ownDetailsBody.currency, "usd");
+    assert.equal(ownDetailsBody.paymentStatus, "succeeded");
+    assert.equal(ownDetailsBody.paymentProvider, "stripe");
+    assert.equal(ownDetailsBody.transactionReference, "pi_local_success");
+    assert.equal(ownDetailsBody.purpose, null);
+    assert.equal((await call(`/fundings/mine/${fundingId}`)).status, 401);
+    assert.equal((await call(`/fundings/mine/${fundingId}`, { cookie: other.cookie })).status, 404);
+    assert.equal((await call("/fundings/mine/not-an-object-id", { cookie: donor.cookie })).status, 400);
     await db
       .collection("users")
       .updateOne({ _id: payment.userId }, { $set: { role: "admin" } });

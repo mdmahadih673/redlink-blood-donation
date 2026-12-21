@@ -1,9 +1,9 @@
 import type { Request, Response } from "express";
-import { createFundingSchema, fundingPageSchema } from "./fundings.model.js";
+import { createFundingSchema, fundingIdSchema, fundingPageSchema } from "./fundings.model.js";
 import { createFundingCheckout, reconcileFundingCheckout } from "../payments/checkout_sessions.js";
 import { getPaymentCheckoutStatus } from "../payments/payments.service.js";
 import { processFundingWebhook } from "../payments/webhooks.js";
-import { FundingError, listFundings } from "./fundings.service.js";
+import { FundingError, getMyFundingDetails, listFundings } from "./fundings.service.js";
 
 function sendError(res: Response, error: unknown) {
   if (error instanceof FundingError) {
@@ -68,6 +68,27 @@ export const fundingController = {
     try {
       await reconcileFundingCheckout(req.user.id, sessionId);
       res.json(await getPaymentCheckoutStatus(req.user.id, sessionId));
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
+  async myDetails(req: Request, res: Response) {
+    if (!req.user) {
+      res.status(401).json({ message: "Authentication required." });
+      return;
+    }
+    const parsed = fundingIdSchema.safeParse({ id: req.params.id });
+    if (!parsed.success) {
+      res.status(400).json({ message: "Invalid funding ID." });
+      return;
+    }
+    try {
+      const details = await getMyFundingDetails(req.user.id, parsed.data.id);
+      if (!details) {
+        res.status(404).json({ message: "Donation not found." });
+        return;
+      }
+      res.json(details);
     } catch (error) {
       sendError(res, error);
     }

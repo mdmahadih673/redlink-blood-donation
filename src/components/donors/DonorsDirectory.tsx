@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 
@@ -10,8 +11,12 @@ const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm t
 
 export default function DonorsDirectory() {
   const router = useRouter();
+  const reduceMotion = useReducedMotion();
   const [search, setSearch] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
+  const searchWasOpened = useRef(false);
   const [bloodGroup, setBloodGroup] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
@@ -21,6 +26,11 @@ export default function DonorsDirectory() {
   const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
   const [contacting, setContacting] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchExpanded) searchInputRef.current?.focus();
+    else if (searchWasOpened.current) searchButtonRef.current?.focus();
+  }, [searchExpanded]);
 
   async function contactDonor() {
     if (!selectedDonor || contacting) return;
@@ -93,18 +103,56 @@ export default function DonorsDirectory() {
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row">
-          <label className={`relative block w-full shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${searchExpanded ? "sm:w-96" : "sm:w-56"}`}>
-            <Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
-            <input
-              aria-label="Search donor name"
-              className={`${control} w-full pl-9`}
-              placeholder="Search by donor name"
-              value={search}
-              onFocus={() => setSearchExpanded(true)}
-              onBlur={() => setSearchExpanded(false)}
-              onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-            />
-          </label>
+          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${searchExpanded ? "w-full sm:w-96" : "sm:w-11"}`}>
+            <AnimatePresence initial={false}>
+              {searchExpanded ? (
+                <motion.div
+                  key="expanded-donor-search"
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -6 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+                  className="relative h-full w-full"
+                >
+                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
+                  <input
+                    ref={searchInputRef}
+                    aria-label="Search donor name"
+                    className={`${control} w-full pl-9 pr-12`}
+                    placeholder="Search by donor name"
+                    value={search}
+                    onKeyDown={(event) => {
+                      if (event.key === "Escape") setSearchExpanded(false);
+                    }}
+                    onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                  />
+                  <button
+                    type="button"
+                    aria-label="Close donor search"
+                    onClick={() => setSearchExpanded(false)}
+                    className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" />
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.button
+                  key="collapsed-donor-search"
+                  ref={searchButtonRef}
+                  type="button"
+                  aria-label="Open donor search"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.14 }}
+                  onClick={() => { searchWasOpened.current = true; setSearchExpanded(true); }}
+                  className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                >
+                  <Search aria-hidden="true" className="h-4 w-4" />
+                </motion.button>
+              )}
+            </AnimatePresence>
+          </div>
           <select
             aria-label="Filter by blood group"
             className={`${control} sm:min-w-48`}

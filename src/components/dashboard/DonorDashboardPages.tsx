@@ -25,6 +25,7 @@ interface RequestItem {
   status: RequestStatus;
   donorName?: string | null;
   donorEmail?: string | null;
+  donorPhone?: string | null;
   requestMessage?: string;
   updatedAt?: string;
 }

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
+import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
@@ -12,13 +13,21 @@ export default function DonorsDirectory() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const [search, setSearch] = useState("");
-  const [searchExpanded, setSearchExpanded] = useState(false);
+  const initialQuery = searchParams.get("q") ?? "";
+  const initialDistrict = searchParams.get("district") ?? "";
+  const [search, setSearch] = useState(initialQuery);
+  const [searchExpanded, setSearchExpanded] = useState(Boolean(initialQuery));
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const searchWasOpened = useRef(false);
-  const lastSyncedQuery = useRef("");
-  const [bloodGroup, setBloodGroup] = useState("");
+  const lastSyncedQuery = useRef(initialQuery);
+  const initialBloodGroup = searchParams.get("bloodGroup") ?? "";
+  const initialUpazila = searchParams.get("upazila") ?? "";
+  const initialAvailability = searchParams.get("donationAvailability") ?? "";
+  const [bloodGroup, setBloodGroup] = useState(BLOOD_GROUPS.includes(initialBloodGroup as (typeof BLOOD_GROUPS)[number]) ? initialBloodGroup : "");
+  const [district, setDistrict] = useState(DISTRICTS.includes(initialDistrict) ? initialDistrict : "");
+  const [upazila, setUpazila] = useState((DISTRICT_UPAZILAS[initialDistrict] ?? []).includes(initialUpazila) ? initialUpazila : "");
+  const [availability, setAvailability] = useState(initialAvailability === "true" || initialAvailability === "false" ? initialAvailability : "");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
   const [loading, setLoading] = useState(true);
@@ -32,13 +41,26 @@ export default function DonorsDirectory() {
   const searchParamsString = searchParams.toString();
 
   useEffect(() => {
+    const params = new URLSearchParams(searchParamsString);
+    const nextBloodGroup = params.get("bloodGroup") ?? "";
+    const nextDistrictValue = params.get("district") ?? "";
+    const nextDistrict = DISTRICTS.includes(nextDistrictValue) ? nextDistrictValue : "";
+    const nextUpazilaValue = params.get("upazila") ?? "";
+    const nextUpazila = (DISTRICT_UPAZILAS[nextDistrict] ?? []).includes(nextUpazilaValue) ? nextUpazilaValue : "";
+    const nextAvailabilityValue = params.get("donationAvailability") ?? "";
+    // URL changes include browser Back/Forward navigation, so restore the controlled filter state.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setBloodGroup(BLOOD_GROUPS.includes(nextBloodGroup as (typeof BLOOD_GROUPS)[number]) ? nextBloodGroup : "");
+    setDistrict(nextDistrict);
+    setUpazila(nextUpazila);
+    setAvailability(nextAvailabilityValue === "true" || nextAvailabilityValue === "false" ? nextAvailabilityValue : "");
+    setPage(1);
     if (queryFromUrl !== lastSyncedQuery.current) {
       lastSyncedQuery.current = queryFromUrl;
       setSearch(queryFromUrl);
-      setPage(1);
       setSearchExpanded(Boolean(queryFromUrl));
     }
-  }, [queryFromUrl]);
+  }, [queryFromUrl, searchParamsString]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -46,6 +68,14 @@ export default function DonorsDirectory() {
       const query = search.trim();
       if (query) params.set("q", query);
       else params.delete("q");
+      if (bloodGroup) params.set("bloodGroup", bloodGroup);
+      else params.delete("bloodGroup");
+      if (district) params.set("district", district);
+      else params.delete("district");
+      if (district && upazila) params.set("upazila", upazila);
+      else params.delete("upazila");
+      if (availability) params.set("donationAvailability", availability);
+      else params.delete("donationAvailability");
 
       const nextQuery = params.toString();
       if (nextQuery !== searchParamsString) {
@@ -54,7 +84,7 @@ export default function DonorsDirectory() {
     }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [pathname, router, search, searchParamsString]);
+  }, [availability, bloodGroup, district, pathname, router, search, searchParamsString, upazila]);
 
   useEffect(() => {
     if (searchExpanded) searchInputRef.current?.focus();
@@ -99,6 +129,9 @@ export default function DonorsDirectory() {
       const query = new URLSearchParams({ page: String(page), limit: "12" });
       if (search.trim()) query.set("search", search.trim());
       if (bloodGroup) query.set("bloodGroup", bloodGroup);
+      if (district) query.set("district", district);
+      if (upazila) query.set("upazila", upazila);
+      if (availability) query.set("donationAvailability", availability);
       try {
         const response = await fetch(`${api}/api/v1/users/search?${query}`, {
           credentials: "omit",
@@ -120,9 +153,12 @@ export default function DonorsDirectory() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [search, bloodGroup, page, retry]);
+  }, [search, bloodGroup, district, upazila, availability, page, retry]);
 
   const totalPages = Math.max(1, data?.pagination.totalPages ?? 0);
+  const districtUpazilas = district ? DISTRICT_UPAZILAS[district] ?? [] : [];
+  const hasFilters = Boolean(search || bloodGroup || district || upazila || availability);
+  const clearFilters = () => { setSearch(""); setBloodGroup(""); setDistrict(""); setUpazila(""); setAvailability(""); setPage(1); };
 
   return (
     <main className="min-h-screen bg-[#F7F8FA] px-4 py-8 text-[#0F172A] sm:px-6">
@@ -131,7 +167,7 @@ export default function DonorsDirectory() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Find blood donors</h1>
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
-        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 md:flex-row md:items-center">
+        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 xl:flex-row xl:items-center">
           <div
             style={{
               width: searchExpanded ? "min(100%, 24rem)" : "2.75rem",
@@ -177,15 +213,24 @@ export default function DonorsDirectory() {
               <Search aria-hidden="true" className="h-4 w-4" />
             </button>
           </div>
-          <select
-            aria-label="Filter by blood group"
-            className={`${control} w-full md:ml-auto md:w-auto md:min-w-48`}
-            value={bloodGroup}
-            onChange={(event) => { setBloodGroup(event.target.value); setPage(1); }}
-          >
-            <option value="">All blood groups</option>
-            {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
-          </select>
+          <div className="grid w-full grid-cols-2 gap-2 md:grid-cols-4 xl:ml-auto xl:w-[36rem]">
+            <select aria-label="Filter by blood group" className={`${control} w-full min-w-0 px-2.5`} value={bloodGroup} onChange={(event) => { setBloodGroup(event.target.value); setPage(1); }}>
+              <option value="">All blood groups</option>
+              {BLOOD_GROUPS.map((group) => <option key={group} value={group}>{group}</option>)}
+            </select>
+            <select aria-label="Filter by district" className={`${control} w-full min-w-0 px-2.5`} value={district} onChange={(event) => { setDistrict(event.target.value); setUpazila(""); setPage(1); }}>
+              <option value="">All districts</option>
+              {DISTRICTS.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            <select aria-label="Filter by upazila" className={`${control} w-full min-w-0 px-2.5`} value={upazila} disabled={!district} onChange={(event) => { setUpazila(event.target.value); setPage(1); }}>
+              <option value="">All upazilas</option>
+              {districtUpazilas.map((item) => <option key={item} value={item}>{item}</option>)}
+            </select>
+            <select aria-label="Filter by donation availability" className={`${control} w-full min-w-0 px-2.5`} value={availability} onChange={(event) => { setAvailability(event.target.value); setPage(1); }}>
+              <option value="">Any availability</option><option value="true">Available</option><option value="false">Unavailable</option>
+            </select>
+          </div>
+          <button type="button" onClick={clearFilters} disabled={!hasFilters} className="h-10 shrink-0 rounded-lg px-2 text-sm font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 transition hover:text-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40">Clear filters</button>
         </div>
 
         {loading ? (

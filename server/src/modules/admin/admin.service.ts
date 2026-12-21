@@ -12,6 +12,7 @@ import type {
   AdminUsersQueryParams,
   PaginatedAdminUsers,
 } from "./admin.model.js";
+import { getPaymentMethodSummary } from "../payments/payments.service.js";
 import {
   isValidDonationRequestTransition,
   type AdminDonationRequestStatus,
@@ -351,9 +352,15 @@ export const loadAdminPaymentById = async (id: string) => {
         userId: payment.userId,
       })
     : null;
+  const paymentMethod = await getPaymentMethodSummary(
+    typeof payment.providerPaymentIntentId === "string"
+      ? payment.providerPaymentIntentId
+      : null,
+  );
   return {
     ...toAdminPayment(payment),
     user: user ? { name: user.name, email: user.email } : null,
+    paymentMethod,
     funding: funding
       ? {
           id: String(funding._id),

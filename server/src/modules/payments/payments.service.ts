@@ -2,6 +2,7 @@ import { MongoServerError } from "mongodb";
 import { payments } from "./payments.model.js";
 import { fundings } from "../fundings/fundings.model.js";
 import { FundingError, userObjectId } from "../fundings/fundings.service.js";
+import { getStripe } from "./stripe.js";
 
 let indexes: Promise<unknown> | undefined;
 export function ensureIndexes() {
@@ -70,6 +71,28 @@ async function ensureStripeIndex(
 
 export function duplicateKey(error: unknown) {
   return error instanceof MongoServerError && error.code === 11000;
+}
+
+export async function getPaymentMethodSummary(paymentIntentId: string | null | undefined) {
+  if (!paymentIntentId) return null;
+  try {
+    const intent = await getStripe().paymentIntents.retrieve(paymentIntentId, {
+      expand: ["payment_method"],
+    });
+    const method = intent.payment_method;
+    if (!method || typeof method === "string") return null;
+    if (method.type === "card" && method.card) {
+      const brand = method.card.brand[0].toUpperCase() + method.card.brand.slice(1);
+      return `${brand} ending in ${method.card.last4}`;
+    }
+    if (method.type === "us_bank_account" && method.us_bank_account) {
+      const bank = method.us_bank_account.bank_name || "US bank account";
+      return `${bank} ending in ${method.us_bank_account.last4}`;
+    }
+    return method.type.replaceAll("_", " ");
+  } catch {
+    return null;
+  }
 }
 
 export async function getPaymentCheckoutStatus(

@@ -9,7 +9,7 @@ import https from "node:https";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { MongoClient } from "mongodb";
+import { MongoClient, ObjectId } from "mongodb";
 
 // Set MONGOD_BINARY to a local mongod executable. This test uses only a
 // temporary database and intercepts Stripe HTTP requests locally.
@@ -169,6 +169,15 @@ test(
           });
         }
         res.end(JSON.stringify(sessions.get(key)));
+        return;
+      }
+      const paymentIntent = new URL(req.url, "http://localhost").pathname.match(/^\/v1\/payment_intents\/(.+)$/);
+      if (req.method === "GET" && paymentIntent) {
+        res.end(JSON.stringify({
+          id: paymentIntent[1], object: "payment_intent", status: "succeeded",
+          amount: 2500, amount_received: 2500, currency: "usd",
+          payment_method: { id: "pm_local_card", object: "payment_method", type: "card", card: { brand: "visa", last4: "4242" } },
+        }));
         return;
       }
       const session = [...sessions.values()].find(
@@ -479,12 +488,23 @@ test(
     assert.equal(detail.user.email, "funding-donor@example.test");
     assert.equal(detail.providerPaymentIntentId, "pi_local_success");
     assert.equal(detail.providerSessionId, payment.providerSessionId);
+    assert.equal(detail.paymentMethod, "Visa ending in 4242");
     assert.equal(detail.funding.id, String(completedPayment.fundingId));
     assert.equal(detail.funding.amount, 2500);
     assert.equal(detail.funding.currency, "usd");
     assert.equal(detail.funding.purpose, null);
     assert.equal("clientSecret" in detail, false);
     assert.equal("paymentMethodDetails" in detail, false);
+    const oldPaymentId = new ObjectId();
+    await db.collection("payments").insertOne({
+      _id: oldPaymentId, userId: payment.userId, userName: "Test Donor",
+      requestId: randomUUID(), amount: 1000, currency: "usd", provider: "stripe",
+      providerSessionId: "cs_test_old_record", status: "pending",
+      createdAt: new Date(), updatedAt: new Date(),
+    });
+    const oldDetails = await call(`/admin/payments/${oldPaymentId}`, { cookie: donor.cookie });
+    assert.equal(oldDetails.status, 200);
+    assert.equal((await oldDetails.json()).paymentMethod, null);
     assert.equal(
       (
         await call("/admin/payments", {

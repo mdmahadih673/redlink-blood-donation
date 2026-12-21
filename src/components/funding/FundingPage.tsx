@@ -8,6 +8,13 @@ import type { FundingResponse, MyDonationDetails } from "@/types/funding";
 import { formatMoney } from "@/lib/money";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const donationPurposes = [
+  "General Donation",
+  "Emergency Blood Support",
+  "Patient Assistance",
+  "Medical Supplies",
+  "Awareness and Education",
+] as const;
 
 function amountInCents(value: string) {
   if (!/^\d{1,5}(\.\d{1,2})?$/.test(value.trim())) return null;
@@ -26,6 +33,7 @@ export default function FundingPage({
   mine?: boolean;
 }) {
   const [amount, setAmount] = useState("");
+  const [purpose, setPurpose] = useState<(typeof donationPurposes)[number]>("General Donation");
   const [submitting, setSubmitting] = useState(false);
   const [data, setData] = useState<FundingResponse | null>(null);
   const [page, setPage] = useState(1);
@@ -126,6 +134,7 @@ export default function FundingPage({
             amount: cents,
             currency: "usd",
             requestId: requestId.current,
+            purpose,
           }),
         },
       );
@@ -216,6 +225,26 @@ export default function FundingPage({
                 placeholder="e.g. 25.00"
                 className="h-11 w-full rounded-xl border border-red-200 bg-white px-3 text-slate-900 outline-none focus:ring-2 focus:ring-red-400"
               />
+              <label
+                htmlFor="funding-purpose"
+                className="block text-sm font-semibold text-slate-800"
+              >
+                Donation purpose
+              </label>
+              <select
+                id="funding-purpose"
+                value={purpose}
+                disabled={submitting}
+                onChange={(event) => {
+                  setPurpose(event.target.value as (typeof donationPurposes)[number]);
+                  requestId.current = null;
+                }}
+                className="h-11 w-full rounded-xl border border-red-200 bg-white px-3 text-sm text-slate-900 outline-none focus:ring-2 focus:ring-red-400"
+              >
+                {donationPurposes.map((item) => (
+                  <option key={item} value={item}>{item}</option>
+                ))}
+              </select>
               <button
                 disabled={submitting}
                 className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-red-600 font-semibold text-white hover:bg-red-700 disabled:opacity-60"
@@ -344,7 +373,7 @@ export default function FundingPage({
                   ["Payment status", details.paymentStatus],
                   ["Payment method", details.paymentProvider],
                   ["Transaction reference", details.transactionReference],
-                  ["Purpose", details.purpose || "Not recorded"],
+                  ["Purpose", details.purpose || "Not specified"],
                 ].map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4">
                     <dt className="shrink-0 text-sm text-slate-500">{label}</dt>

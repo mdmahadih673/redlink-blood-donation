@@ -289,7 +289,7 @@ export default function PaymentsPage() {
                   ["Checkout Session ID", details.providerSessionId ?? "Not available"],
                   ["Funding record", details.funding ? details.funding.id : "Not created"],
                   ["Funding date", details.funding ? new Date(details.funding.fundingDate).toLocaleString("en-GB") : "Not available"],
-                  ["Funding purpose", details.funding?.purpose ?? "No purpose recorded"],
+                  ["Funding purpose", details.funding?.purpose ?? "Not specified"],
                   ["Last updated", new Date(details.updatedAt).toLocaleString("en-GB")],
                 ].map(([label, value]) => (
                   <div key={label} className="flex flex-col gap-1 py-3 sm:flex-row sm:justify-between sm:gap-4">

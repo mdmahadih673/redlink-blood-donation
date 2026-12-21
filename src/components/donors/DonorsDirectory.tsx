@@ -11,6 +11,7 @@ const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm t
 export default function DonorsDirectory() {
   const router = useRouter();
   const [search, setSearch] = useState("");
+  const [searchExpanded, setSearchExpanded] = useState(false);
   const [bloodGroup, setBloodGroup] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
@@ -92,13 +93,15 @@ export default function DonorsDirectory() {
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row">
-          <label className="relative flex-1">
+          <label className={`relative block w-full shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${searchExpanded ? "sm:w-96" : "sm:w-56"}`}>
             <Search aria-hidden="true" className="absolute left-3 top-3.5 h-4 w-4 text-slate-400" />
             <input
               aria-label="Search donor name"
               className={`${control} w-full pl-9`}
               placeholder="Search by donor name"
               value={search}
+              onFocus={() => setSearchExpanded(true)}
+              onBlur={() => setSearchExpanded(false)}
               onChange={(event) => { setSearch(event.target.value); setPage(1); }}
             />
           </label>

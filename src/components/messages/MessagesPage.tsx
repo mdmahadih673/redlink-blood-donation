@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Flag, LoaderCircle, MessageCircle, Send, ShieldBan, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ConversationMessage, ConversationMessagesResponse, ConversationSummary } from "@/types/message";
@@ -17,14 +17,17 @@ function messageError(body: { message?: string }, fallback: string) {
 export default function MessagesPage() {
   const router = useRouter();
   const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
   const inboxPath = pathname === "/dashboard/messages" ? "/dashboard/messages" : "/messages";
   const backHref = pathname === "/dashboard/messages" ? "/dashboard" : "/search";
   const backLabel = pathname === "/dashboard/messages" ? "Back to dashboard" : "Donors";
   const { data: session, isPending } = authClient.useSession();
   const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(searchParams.get("conversation"));
   const [messages, setMessages] = useState<ConversationMessage[]>([]);
-  const [messagePage, setMessagePage] = useState(1);
+  const requestedMessagePage = Number(searchParams.get("page"));
+  const [messagePage, setMessagePage] = useState(Number.isInteger(requestedMessagePage) && requestedMessagePage > 0 ? requestedMessagePage : 1);
   const [messageTotalPages, setMessageTotalPages] = useState(1);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,6 +39,25 @@ export default function MessagesPage() {
   const [reportReason, setReportReason] = useState("");
   const [actionBusy, setActionBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const requestedPage = Number(params.get("page"));
+    // Conversation and message pagination can be restored by browser history.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSelectedId(params.get("conversation"));
+    setMessagePage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+  }, [queryString]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    if (selectedId) params.set("conversation", selectedId);
+    else params.delete("conversation");
+    if (selectedId && messagePage > 1) params.set("page", String(messagePage));
+    else params.delete("page");
+    const next = params.toString();
+    if (next !== queryString) router.replace(`${inboxPath}${next ? `?${next}` : ""}`, { scroll: false });
+  }, [inboxPath, messagePage, queryString, router, selectedId]);
 
   const loadConversations = useCallback(async () => {
     setLoading(true);
@@ -56,20 +78,22 @@ export default function MessagesPage() {
     if (isPending || !session?.user) return;
     const timer = window.setTimeout(() => {
       void loadConversations();
-      const id = new URLSearchParams(window.location.search).get("conversation");
-      if (id && /^[a-f\d]{24}$/i.test(id)) setSelectedId(id);
     }, 0);
     return () => window.clearTimeout(timer);
   }, [isPending, session?.user, loadConversations]);
 
-  const refreshLatestMessages = useCallback(async (conversationId: string, appendLatest = false) => {
-    const response = await fetch(`${api}/api/v1/messages/conversations/${conversationId}/messages?page=1&limit=50`, { credentials: "include", cache: "no-store" });
-    const body = await response.json();
-    if (!response.ok) throw new Error(messageError(body, "Unable to load messages."));
-    const latest = (body as ConversationMessagesResponse).messages;
-    setMessageTotalPages((body as ConversationMessagesResponse).pagination.totalPages);
-    setMessages((current) => appendLatest ? [...new Map([...current, ...latest].map((item) => [item.id, item])).values()].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) : latest);
-    if (!appendLatest) setMessagePage(1);
+  const refreshLatestMessages = useCallback(async (conversationId: string, appendLatest = false, throughPage = 1) => {
+    const pages = appendLatest ? [1] : Array.from({ length: throughPage }, (_, index) => index + 1);
+    const results = await Promise.all(pages.map(async (page) => {
+      const response = await fetch(`${api}/api/v1/messages/conversations/${conversationId}/messages?page=${page}&limit=50`, { credentials: "include", cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(messageError(body, "Unable to load messages."));
+      return body as ConversationMessagesResponse;
+    }));
+    const latest = results.flatMap((result) => result.messages);
+    setMessageTotalPages(results[0]?.pagination.totalPages ?? 1);
+    setMessages((current) => appendLatest ? [...new Map([...current, ...latest].map((item) => [item.id, item])).values()].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) : [...latest].sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()));
+    if (!appendLatest) setMessagePage(throughPage);
   }, []);
 
   useEffect(() => {
@@ -80,7 +104,7 @@ export default function MessagesPage() {
       setMessages([]);
       setMessageErrorText(null);
       setMessagesLoading(true);
-      void refreshLatestMessages(selectedId).catch((cause: unknown) => {
+      void refreshLatestMessages(selectedId, false, messagePage).catch((cause: unknown) => {
         if (active) setMessageErrorText(cause instanceof Error ? cause.message : "Unable to load messages.");
       }).finally(() => { if (active) setMessagesLoading(false); });
       poll = window.setInterval(() => {
@@ -88,7 +112,7 @@ export default function MessagesPage() {
       }, 5000);
     }, 0);
     return () => { active = false; window.clearTimeout(timer); if (poll !== undefined) window.clearInterval(poll); };
-  }, [selectedId, session?.user, refreshLatestMessages]);
+  }, [selectedId, messagePage, session?.user, refreshLatestMessages]);
 
   async function loadOlderMessages() {
     if (!selectedId) return;
@@ -170,7 +194,7 @@ export default function MessagesPage() {
           <aside className={`${selectedId ? "hidden md:block" : "block"} border-b border-slate-200 md:border-b-0 md:border-r`}>
             <div className="border-b border-slate-100 px-4 py-3 font-semibold">Conversations</div>
             {loading ? <p className="p-4 text-sm text-slate-500">Loading conversations…</p> : error ? <div role="alert" className="p-4 text-sm text-rose-700">{error}<button className="ml-2 underline" onClick={() => void loadConversations()}>Retry</button></div> : conversations.length === 0 ? <p className="p-5 text-sm text-slate-500">No conversations yet. Open a donor profile and choose Contact donor to start one.</p> : conversations.map((conversation) => (
-              <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); router.replace(`${inboxPath}?conversation=${conversation.id}`); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
+              <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); setMessagePage(1); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEF2F2] font-semibold text-red-700">{conversation.otherUser?.image ? <img src={conversation.otherUser.image} alt="" className="h-full w-full object-cover" /> : conversation.otherUser?.name.slice(0, 1).toUpperCase() ?? "?"}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{conversation.otherUser?.name ?? "RedLink user"}</span><span className="block text-xs text-slate-500">{new Date(conversation.updatedAt).toLocaleString()}</span></span>
               </button>

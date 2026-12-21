@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { LoaderCircle, Search, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { UserRole, UserStatus } from "@/types/user";
+import { isEmailSearch } from "@/lib/query-string";
 
 interface AdminUser {
   id: string;
@@ -28,11 +30,44 @@ interface UserPage {
 }
 
 export default function UserManagementPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
   const [data, setData] = useState<UserPage | null>(null);
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const initialQuery = searchParams.get("q") ?? "";
+  const [query, setQuery] = useState(isEmailSearch(initialQuery) ? "" : initialQuery);
+  const queryRef = useRef(query);
+  useEffect(() => { queryRef.current = query; }, [query]);
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const nextPage = Number(params.get("page"));
+      // Restore the search and page after refresh or browser history navigation.
+      const nextQuery = params.get("q") ?? "";
+      if (!isEmailSearch(queryRef.current) || (nextQuery && !isEmailSearch(nextQuery))) setQuery(isEmailSearch(nextQuery) ? "" : nextQuery);
+      setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [queryString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      if (query.trim() && !isEmailSearch(query)) params.set("q", query.trim());
+      else params.delete("q");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      const next = params.toString();
+      if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, query ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [page, pathname, query, queryString, router]);
 
   const load = useCallback(async () => {
     setLoading(true);

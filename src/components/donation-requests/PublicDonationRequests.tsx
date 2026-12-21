@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { CalendarDays, Droplet, LoaderCircle, MapPin, Search } from "lucide-react";
 import type { PublicDonationRequestsResponse } from "@/types/donation-request";
@@ -10,13 +11,45 @@ const groups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const control = "h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
 
 export default function PublicDonationRequests() {
-  const [search, setSearch] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("");
-  const [page, setPage] = useState(1);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [bloodGroup, setBloodGroup] = useState(searchParams.get("bloodGroup") ?? "");
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const [data, setData] = useState<PublicDonationRequestsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const requestedPage = Number(params.get("page"));
+    // Keep controlled fields in sync with browser Back/Forward and shared URLs.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearch(params.get("q") ?? "");
+    setBloodGroup(params.get("bloodGroup") ?? "");
+    setPage(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+  }, [queryString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const query = search.trim();
+      if (query) params.set("q", query);
+      else params.delete("q");
+      if (bloodGroup) params.set("bloodGroup", bloodGroup);
+      else params.delete("bloodGroup");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      const next = params.toString();
+      const current = queryString;
+      if (next !== current) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [bloodGroup, page, pathname, queryString, router, search]);
 
   useEffect(() => {
     const controller = new AbortController();

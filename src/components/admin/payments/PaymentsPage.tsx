@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { CreditCard, Info, LoaderCircle, Search, X } from "lucide-react";
 import type {
   AdminPaymentDetails,
@@ -8,6 +9,7 @@ import type {
   PaymentStatus,
 } from "@/types/payment";
 import { formatMoney } from "@/lib/money";
+import { isEmailSearch } from "@/lib/query-string";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const statuses: PaymentStatus[] = [
@@ -20,10 +22,19 @@ const statuses: PaymentStatus[] = [
 ];
 
 export default function PaymentsPage() {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [page, setPage] = useState(1);
-  const [limit, setLimit] = useState(10);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const requestedPage = Number(searchParams.get("page"));
+  const requestedLimit = Number(searchParams.get("limit"));
+  const initialSearch = searchParams.get("q") ?? "";
+  const [search, setSearch] = useState(isEmailSearch(initialSearch) ? "" : initialSearch);
+  const searchRef = useRef(search);
+  useEffect(() => { searchRef.current = search; }, [search]);
+  const [status, setStatus] = useState(searchParams.get("status") ?? "");
+  const [page, setPage] = useState(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
+  const [limit, setLimit] = useState([10, 20, 50].includes(requestedLimit) ? requestedLimit : 10);
   const [data, setData] = useState<AdminPaymentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -33,6 +44,37 @@ export default function PaymentsPage() {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [detailsRetry, setDetailsRetry] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const nextPage = Number(params.get("page"));
+      const nextLimit = Number(params.get("limit"));
+      const nextSearch = params.get("q") ?? "";
+      if (!isEmailSearch(searchRef.current) || (nextSearch && !isEmailSearch(nextSearch))) setSearch(isEmailSearch(nextSearch) ? "" : nextSearch);
+      setStatus(params.get("status") ?? "");
+      setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+      setLimit([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [queryString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      if (search.trim() && !isEmailSearch(search)) params.set("q", search.trim());
+      else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      if (limit !== 10) params.set("limit", String(limit));
+      else params.delete("limit");
+      const next = params.toString();
+      if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [limit, page, pathname, queryString, router, search, status]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -80,6 +122,7 @@ export default function PaymentsPage() {
   useEffect(() => {
     if (!selectedId) return;
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);

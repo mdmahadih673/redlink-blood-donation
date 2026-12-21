@@ -26,11 +26,12 @@ export default function DonorsDirectory() {
   const initialBloodGroup = searchParams.get("bloodGroup") ?? "";
   const initialUpazila = searchParams.get("upazila") ?? "";
   const initialAvailability = searchParams.get("donationAvailability") ?? "";
+  const initialPage = Number(searchParams.get("page"));
   const [bloodGroup, setBloodGroup] = useState(BLOOD_GROUPS.includes(initialBloodGroup as (typeof BLOOD_GROUPS)[number]) ? initialBloodGroup : "");
   const [district, setDistrict] = useState(DISTRICTS.includes(initialDistrict) ? initialDistrict : "");
   const [upazila, setUpazila] = useState((DISTRICT_UPAZILAS[initialDistrict] ?? []).includes(initialUpazila) ? initialUpazila : "");
   const [availability, setAvailability] = useState(initialAvailability === "true" || initialAvailability === "false" ? initialAvailability : "");
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -50,13 +51,15 @@ export default function DonorsDirectory() {
     const nextUpazilaValue = params.get("upazila") ?? "";
     const nextUpazila = (DISTRICT_UPAZILAS[nextDistrict] ?? []).includes(nextUpazilaValue) ? nextUpazilaValue : "";
     const nextAvailabilityValue = params.get("donationAvailability") ?? "";
+    const nextPage = Number(params.get("page"));
+    const safePage = Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1;
     // URL changes include browser Back/Forward navigation, so restore the controlled filter state.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setBloodGroup(BLOOD_GROUPS.includes(nextBloodGroup as (typeof BLOOD_GROUPS)[number]) ? nextBloodGroup : "");
     setDistrict(nextDistrict);
     setUpazila(nextUpazila);
     setAvailability(nextAvailabilityValue === "true" || nextAvailabilityValue === "false" ? nextAvailabilityValue : "");
-    setPage(1);
+    setPage(safePage);
     if (queryFromUrl !== lastSyncedQuery.current) {
       lastSyncedQuery.current = queryFromUrl;
       setSearch(queryFromUrl);
@@ -78,6 +81,8 @@ export default function DonorsDirectory() {
       else params.delete("upazila");
       if (availability) params.set("donationAvailability", availability);
       else params.delete("donationAvailability");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
 
       const nextQuery = params.toString();
       if (nextQuery !== searchParamsString) {
@@ -86,7 +91,7 @@ export default function DonorsDirectory() {
     }, 350);
 
     return () => window.clearTimeout(timer);
-  }, [availability, bloodGroup, district, pathname, router, search, searchParamsString, upazila]);
+  }, [availability, bloodGroup, district, page, pathname, router, search, searchParamsString, upazila]);
 
   useEffect(() => {
     if (searchExpanded) searchInputRef.current?.focus();

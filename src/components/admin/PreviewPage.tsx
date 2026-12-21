@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { motion, useReducedMotion } from "framer-motion";
 import { MoreHorizontal, RotateCcw, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -58,12 +59,48 @@ export default function PreviewPage({
   stats = [],
   kind,
 }: Props) {
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
+  const initialLimit = Number(searchParams.get("limit"));
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [status, setStatus] = useState(searchParams.get("status") ?? "");
+  const [bloodGroup, setBloodGroup] = useState(searchParams.get("bloodGroup") ?? "");
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
+  const [pageSize, setPageSize] = useState([10, 20, 50].includes(initialLimit) ? initialLimit : 10);
   const reduce = useReducedMotion();
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const nextPage = Number(params.get("page"));
+    const nextLimit = Number(params.get("limit"));
+    // Restore mock-preview controls from URL and browser history.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearch(params.get("q") ?? "");
+    setStatus(params.get("status") ?? "");
+    setBloodGroup(params.get("bloodGroup") ?? "");
+    setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+    setPageSize([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+  }, [queryString]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      if (search.trim()) params.set("q", search.trim());
+      else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
+      if (kind === "requests" && bloodGroup) params.set("bloodGroup", bloodGroup);
+      else params.delete("bloodGroup");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      if (pageSize !== 10) params.set("limit", String(pageSize));
+      else params.delete("limit");
+      const next = params.toString();
+      if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [bloodGroup, kind, page, pageSize, pathname, queryString, router, search, status]);
   const visibleColumns =
     kind === "payments"
       ? [columns[0], columns[2] ?? columns[1], columns[3] ?? "Status", columns[4] ?? "Amount"]

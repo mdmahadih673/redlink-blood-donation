@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, CreditCard, Heart, Info, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import type { FundingResponse, MyDonationDetails } from "@/types/funding";
@@ -32,11 +33,16 @@ export default function FundingPage({
   admin?: boolean;
   mine?: boolean;
 }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const requestedPage = Number(searchParams.get("page"));
   const [amount, setAmount] = useState("");
   const [purpose, setPurpose] = useState<(typeof donationPurposes)[number]>("General Donation");
   const [submitting, setSubmitting] = useState(false);
   const [data, setData] = useState<FundingResponse | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [detailsId, setDetailsId] = useState<string | null>(null);
@@ -45,6 +51,22 @@ export default function FundingPage({
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [detailsAttempt, setDetailsAttempt] = useState(0);
   const requestId = useRef<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const nextPage = Number(params.get("page"));
+    // Keep contribution pagination shareable and restorable.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+  }, [queryString]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    if (page > 1) params.set("page", String(page));
+    else params.delete("page");
+    const next = params.toString();
+    if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+  }, [page, pathname, queryString, router]);
 
   const load = useCallback(
     async (signal?: AbortSignal) => {
@@ -89,6 +111,7 @@ export default function FundingPage({
   useEffect(() => {
     if (!detailsId) return;
     const controller = new AbortController();
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);

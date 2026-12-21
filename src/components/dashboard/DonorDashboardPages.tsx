@@ -2,9 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Edit2, Heart, LoaderCircle, MapPin, Plus, RefreshCw, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
 import { BLOOD_GROUPS } from "@/types/donor";
 import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
@@ -119,15 +119,51 @@ function RequestSummary({ request }: { request: RequestItem }) {
 }
 
 export function MyDonationRequestsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const searchParamsString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
   const [data, setData] = useState<RequestsResponse | null>(null);
-  const [status, setStatus] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [status, setStatus] = useState(["pending", "inprogress", "done", "canceled"].includes(searchParams.get("status") ?? "") ? searchParams.get("status") ?? "" : "");
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [workingId, setWorkingId] = useState<string | null>(null);
   const [editTarget, setEditTarget] = useState<RequestItem | null>(null);
   const [editDraft, setEditDraft] = useState<typeof emptyRequestForm | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(searchParamsString);
+    const nextStatus = params.get("status") ?? "";
+    const nextSearch = params.get("q") ?? "";
+    const nextPage = Number(params.get("page"));
+    const safePage = Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1;
+    // Browser Back/Forward restores filter controls from the URL.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setStatus(["pending", "inprogress", "done", "canceled"].includes(nextStatus) ? nextStatus : "");
+    setSearch(nextSearch);
+    setPage(safePage);
+  }, [searchParamsString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(searchParamsString);
+      const query = search.trim();
+      if (query) params.set("q", query);
+      else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      const queryString = params.toString();
+      const nextUrl = queryString ? `${pathname}?${queryString}` : pathname;
+      const currentUrl = searchParamsString ? `${pathname}?${searchParamsString}` : pathname;
+      if (nextUrl !== currentUrl) router.replace(nextUrl, { scroll: false });
+    }, 350);
+    return () => window.clearTimeout(timer);
+  }, [page, pathname, router, search, searchParamsString, status]);
 
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
@@ -197,7 +233,7 @@ export function MyDonationRequestsPage() {
 
   return <section>
     <PageHeading eyebrow="Your activity" title="My donation requests" description="Track requests you created and update the status of a donation in progress." />
-    <div className="mt-5 flex flex-col gap-3 sm:flex-row"><input aria-label="Search your requests" value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Search patient, hospital or location" className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10" /><select aria-label="Filter by request status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626]"><option value="">All statuses</option><option value="pending">Pending</option><option value="inprogress">In progress</option><option value="done">Done</option><option value="canceled">Canceled</option></select><Link href="/dashboard/create-donation-request" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C]"><Plus size={15} />Create request</Link></div>
+    <div className="mt-5 flex flex-col gap-3 sm:flex-row"><input aria-label="Search your requests" value={search} onChange={(event) => { setPage(1); setSearch(event.target.value); }} placeholder="Search patient, hospital or location" className="h-10 min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10" /><select aria-label="Filter by request status" value={status} onChange={(event) => { setPage(1); setStatus(event.target.value); }} className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626]"><option value="">All statuses</option><option value="pending">Pending</option><option value="inprogress">In progress</option><option value="done">Done</option><option value="canceled">Canceled</option></select><button type="button" onClick={() => { setPage(1); setSearch(""); setStatus(""); }} disabled={!search && !status} className="h-10 rounded-xl border border-slate-200 px-3 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-default disabled:opacity-40">Clear filters</button><Link href="/dashboard/create-donation-request" className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#DC2626] px-4 text-sm font-semibold text-white hover:bg-[#B91C1C]"><Plus size={15} />Create request</Link></div>
     <div className="mt-4 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       {loading ? <div className="grid min-h-48 place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading your requests…</div> : error ? <div className="p-6 text-sm text-rose-700" role="alert">{error}<button type="button" onClick={() => void load()} className="ml-2 font-semibold underline">Retry</button></div> : !data?.requests.length ? <div className="px-5 py-14 text-center"><ClipboardList className="mx-auto h-8 w-8 text-slate-300" /><p className="mt-3 font-semibold text-slate-800">No requests found</p><p className="mt-1 text-sm text-slate-500">Your requests will appear here.</p></div> : <div className="overflow-x-auto"><table className="w-full min-w-[780px] text-left text-sm"><thead className="bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-3">Patient / location</th><th className="px-4 py-3">Needed</th><th className="px-4 py-3">Blood</th><th className="px-4 py-3">Status</th><th className="px-4 py-3">Donor</th><th className="px-4 py-3">Actions</th></tr></thead><tbody className="divide-y divide-slate-100">{data.requests.map((request) => <tr key={request.id} className="hover:bg-slate-50/60"><td className="px-4 py-3"><p className="font-semibold text-slate-900">{request.recipientName}</p><p className="mt-1 text-xs text-slate-500">{request.recipientUpazila}, {request.recipientDistrict}</p></td><td className="px-4 py-3 text-slate-600">{dateLabel(request.donationDate)}<span className="block text-xs text-slate-400">{request.donationTime}</span></td><td className="px-4 py-3 font-bold text-[#B91C1C]">{request.bloodGroup}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusStyle(request.status)}`}>{request.status}</span></td><td className="px-4 py-3 text-xs text-slate-600">{request.status === "inprogress" ? <>{request.donorName || "Donor assigned"}<span className="block text-slate-400">{request.donorEmail}</span></> : "—"}</td><td className="px-4 py-3"><div className="flex items-center gap-2"><Link href={`/donation-requests/${request.id}`} className="font-semibold text-[#B91C1C] hover:underline">View</Link>{request.status === "inprogress" && <><button type="button" disabled={workingId === request.id} onClick={() => void changeStatus(request, "done")} className="rounded-lg bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 disabled:opacity-50">Done</button><button type="button" disabled={workingId === request.id} onClick={() => void changeStatus(request, "canceled")} className="rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-600 disabled:opacity-50">Cancel</button></>}{request.status === "pending" && <><button type="button" disabled={workingId === request.id} onClick={() => { setEditTarget(request); setEditDraft({ recipientName: request.recipientName, recipientDistrict: request.recipientDistrict, recipientUpazila: request.recipientUpazila, hospitalName: request.hospitalName, fullAddress: request.fullAddress, bloodGroup: request.bloodGroup, donationDate: request.donationDate, donationTime: request.donationTime, requestMessage: request.requestMessage ?? "" }); }} className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2.5 py-1.5 text-xs font-semibold text-slate-700"><Edit2 size={12} />Edit</button><button type="button" disabled={workingId === request.id} onClick={() => void remove(request)} className="rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-50">Delete</button></>}</div></td></tr>)}</tbody></table></div>}
       {data && data.pagination.total > 0 && <Pagination page={page} totalPages={data.pagination.totalPages} total={data.pagination.total} onPage={setPage} />}
@@ -207,10 +243,28 @@ export function MyDonationRequestsPage() {
 }
 
 export function MyDonationsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const requestedPage = Number(searchParams.get("page"));
   const [data, setData] = useState<DonationResponse | null>(null);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    const value = Number(new URLSearchParams(queryString).get("page"));
+    // Restore pagination from shared URLs and browser history.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setPage(Number.isInteger(value) && value > 0 ? value : 1);
+  }, [queryString]);
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    if (page > 1) params.set("page", String(page));
+    else params.delete("page");
+    const next = params.toString();
+    if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+  }, [page, pathname, queryString, router]);
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError(null);
     try {

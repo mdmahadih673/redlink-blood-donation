@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   LoaderCircle,
   Search,
@@ -13,6 +14,7 @@ import {
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { isEmailSearch } from "@/lib/query-string";
 import type { AdminUserRecord, AdminUsersResponse } from "@/types/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,12 +28,21 @@ import {
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 export default function AdminUsersPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
+  const initialLimit = Number(searchParams.get("limit"));
   const [data, setData] = useState<AdminUsersResponse | null>(null);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [role, setRole] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const initialSearch = searchParams.get("q") ?? "";
+  const [search, setSearch] = useState(isEmailSearch(initialSearch) ? "" : initialSearch);
+  const searchRef = useRef(search);
+  useEffect(() => { searchRef.current = search; }, [search]);
+  const [status, setStatus] = useState(searchParams.get("status") ?? "");
+  const [role, setRole] = useState(searchParams.get("role") ?? "");
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
+  const [pageSize, setPageSize] = useState([10, 20, 50].includes(initialLimit) ? initialLimit : 10);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -45,6 +56,40 @@ export default function AdminUsersPage() {
   });
   const [creating, setCreating] = useState(false);
   const reduce = useReducedMotion();
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      const nextPage = Number(params.get("page"));
+      const nextLimit = Number(params.get("limit"));
+      const nextSearch = params.get("q") ?? "";
+      if (!isEmailSearch(searchRef.current) || (nextSearch && !isEmailSearch(nextSearch))) setSearch(isEmailSearch(nextSearch) ? "" : nextSearch);
+      setStatus(params.get("status") ?? "");
+      setRole(params.get("role") ?? "");
+      setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+      setPageSize([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [queryString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      if (search.trim() && !isEmailSearch(search)) params.set("q", search.trim());
+      else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
+      if (role) params.set("role", role);
+      else params.delete("role");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      if (pageSize !== 10) params.set("limit", String(pageSize));
+      else params.delete("limit");
+      const next = params.toString();
+      if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [page, pageSize, pathname, queryString, role, router, search, status]);
   const load = useCallback(async () => {
     setLoading(true);
     try {

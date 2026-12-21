@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   CalendarDays,
@@ -66,13 +67,19 @@ function statusChoices(current: AdminDonationRequestStatus) {
 }
 
 export default function DonationRequestsPage({ volunteer = false }: { volunteer?: boolean }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const queryString = searchParams.toString();
+  const initialPage = Number(searchParams.get("page"));
+  const initialLimit = Number(searchParams.get("limit"));
   const endpoint = `${api}/api/v1/${volunteer ? "" : "admin/"}donation-requests`;
   const [data, setData] = useState<AdminDonationRequestsResponse | null>(null);
-  const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
-  const [bloodGroup, setBloodGroup] = useState("");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const [search, setSearch] = useState(searchParams.get("q") ?? "");
+  const [status, setStatus] = useState(searchParams.get("status") ?? "");
+  const [bloodGroup, setBloodGroup] = useState(searchParams.get("bloodGroup") ?? "");
+  const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
+  const [pageSize, setPageSize] = useState([10, 20, 50].includes(initialLimit) ? initialLimit : 10);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -84,6 +91,38 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   const [deleteTarget, setDeleteTarget] = useState<AdminDonationRequestRecord | null>(null);
   const [deleting, setDeleting] = useState(false);
   const reduceMotion = useReducedMotion();
+
+  useEffect(() => {
+    const params = new URLSearchParams(queryString);
+    const nextPage = Number(params.get("page"));
+    const nextLimit = Number(params.get("limit"));
+    // Restore controls from shared URLs and browser history.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setSearch(params.get("q") ?? "");
+    setStatus(params.get("status") ?? "");
+    setBloodGroup(params.get("bloodGroup") ?? "");
+    setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
+    setPageSize([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+  }, [queryString]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(queryString);
+      if (search.trim()) params.set("q", search.trim());
+      else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
+      if (bloodGroup) params.set("bloodGroup", bloodGroup);
+      else params.delete("bloodGroup");
+      if (page > 1) params.set("page", String(page));
+      else params.delete("page");
+      if (pageSize !== 10) params.set("limit", String(pageSize));
+      else params.delete("limit");
+      const next = params.toString();
+      if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
+    }, search ? 300 : 0);
+    return () => window.clearTimeout(timer);
+  }, [bloodGroup, page, pageSize, pathname, queryString, router, search, status]);
 
   const load = useCallback(async () => {
     setLoading(true);

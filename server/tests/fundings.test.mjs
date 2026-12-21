@@ -172,7 +172,7 @@ test(
         return;
       }
       const session = [...sessions.values()].find(
-        (item) => req.url === `/v1/checkout/sessions/${item.id}`,
+        (item) => new URL(req.url, "http://localhost").pathname === `/v1/checkout/sessions/${item.id}`,
       );
       res
         .writeHead(session ? 200 : 404)
@@ -329,14 +329,25 @@ test(
       403,
     );
 
-    async function webhook(type, overrides = {}, valid = true) {
+    async function deliver(type, object, valid = true) {
       const payload = JSON.stringify({
         id: `evt_${randomUUID()}`,
         object: "event",
         type,
         created: Math.floor(Date.now() / 1000),
         data: {
-          object: {
+          object,
+        },
+      });
+      const timestamp = Math.floor(Date.now() / 1000);
+      const signature = createHmac("sha256", valid ? "whsec_local_mock" : "wrong")
+        .update(`${timestamp}.${payload}`).digest("hex");
+      return call("/fundings/webhook", {
+        method: "POST", body: payload, headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
+      });
+    }
+    async function webhook(type, overrides = {}, valid = true) {
+      return deliver(type, {
             id: "pi_local_success",
             object: "payment_intent",
             amount: 2500,
@@ -349,21 +360,7 @@ test(
               userId: donor.id,
             },
             ...overrides,
-          },
-        },
-      });
-      const timestamp = Math.floor(Date.now() / 1000);
-      const signature = createHmac(
-        "sha256",
-        valid ? "whsec_local_mock" : "wrong",
-      )
-        .update(`${timestamp}.${payload}`)
-        .digest("hex");
-      return call("/fundings/webhook", {
-        method: "POST",
-        body: payload,
-        headers: { "stripe-signature": `t=${timestamp},v1=${signature}` },
-      });
+      }, valid);
     }
     assert.equal(
       (await webhook("payment_intent.succeeded", {}, false)).status,
@@ -393,13 +390,21 @@ test(
     );
     const failed = await (await call(checkoutPath, { cookie: donor.cookie })).json();
     assert.equal(failed.status, "failed");
+    const checkout = {
+      id: payment.providerSessionId, object: "checkout.session", mode: "payment", status: "complete",
+      payment_status: "paid", amount_total: 2500, currency: "usd", payment_intent: "pi_local_success",
+      metadata: { redlinkFunding: "v1", paymentId: String(payment._id), userId: donor.id },
+    };
+    assert.equal((await deliver("checkout.session.completed", checkout, false)).status, 400);
+    assert.equal((await deliver("checkout.session.completed", { ...checkout, amount_total: 1 })).status, 400);
     const results = await Promise.all([
       webhook("payment_intent.succeeded"),
-      webhook("payment_intent.succeeded"),
+      deliver("checkout.session.completed", checkout),
+      deliver("checkout.session.completed", checkout),
     ]);
     assert.deepEqual(
       results.map((r) => r.status),
-      [200, 200],
+      [200, 200, 200],
     );
     assert.equal(await db.collection("fundings").countDocuments(), 1);
     assert.equal(
@@ -443,5 +448,25 @@ test(
       ).status,
       404,
     );
+
+    // A paid Stripe session can recover a missed webhook for its owner.
+    const recoveryId = randomUUID();
+    const recovery = await call("/fundings/create-checkout-session", {
+      cookie: donor.cookie, method: "POST", body: { ...input, requestId: recoveryId },
+    });
+    assert.equal(recovery.status, 200);
+    const missed = await db.collection("payments").findOne({ requestId: recoveryId });
+    const stripeSession = [...sessions.values()].find((s) => s.id === missed.providerSessionId);
+    const metadata = { redlinkFunding: "v1", paymentId: String(missed._id), userId: donor.id };
+    Object.assign(stripeSession, {
+      mode: "payment", status: "complete", payment_status: "paid", amount_total: 2500, currency: "usd", metadata,
+      payment_intent: { id: "pi_recovered", status: "succeeded", amount_received: 2500, metadata },
+    });
+    const recoveryPath = `/fundings/checkout/${missed.providerSessionId}`;
+    assert.equal((await call(recoveryPath, { cookie: other.cookie })).status, 404);
+    assert.equal((await db.collection("payments").findOne({ _id: missed._id })).status, "pending");
+    assert.equal((await (await call(recoveryPath, { cookie: donor.cookie })).json()).status, "succeeded");
+    assert.equal((await (await call(recoveryPath, { cookie: donor.cookie })).json()).status, "succeeded");
+    assert.equal(await db.collection("fundings").countDocuments({ stripePaymentId: "pi_recovered" }), 1);
   },
 );

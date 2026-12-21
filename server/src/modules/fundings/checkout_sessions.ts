@@ -3,6 +3,7 @@ import type { User } from "../users/users.model.js";
 import { payments, type PaymentDocument } from "./fundings.model.js";
 import { FundingError, ensureIndexes, duplicateKey, userObjectId } from "./fundings.service.js";
 import { getStripe } from "./stripe.js";
+import { applyCheckoutSession } from "./webhooks.js";
 
 function checkoutOrigin() {
   const origin = (process.env.CLIENT_ORIGIN || "http://localhost:3000")
@@ -13,6 +14,21 @@ function checkoutOrigin() {
     throw new FundingError(503, "Funding return URL is not configured.");
   }
   return url.origin;
+}
+
+// Recover missed webhooks only after checking Stripe for the owner's payment.
+export async function reconcileFundingCheckout(userId: string, sessionId: string) {
+  const payment = await payments.findOne({ userId: userObjectId(userId), providerSessionId: sessionId });
+  if (!payment || !["pending", "processing"].includes(payment.status)) return;
+
+  const session = await getStripe().checkout.sessions.retrieve(sessionId, { expand: ["payment_intent"] });
+  const intent = session.payment_intent;
+  if (session.status === "complete" && session.payment_status === "paid" && intent && typeof intent !== "string" &&
+    intent.status === "succeeded" && intent.amount_received === payment.amount &&
+    session.metadata?.paymentId === payment._id.toString() && session.metadata?.userId === payment.userId.toString() &&
+    intent.metadata?.paymentId === payment._id.toString() && intent.metadata?.userId === payment.userId.toString()) {
+    await applyCheckoutSession(session, new Date());
+  }
 }
 
 export async function createFundingCheckout(

@@ -1,6 +1,6 @@
 import type { Request, Response } from "express";
 import { createFundingSchema, fundingPageSchema } from "./fundings.model.js";
-import { createFundingCheckout } from "./checkout_sessions.js";
+import { createFundingCheckout, reconcileFundingCheckout } from "./checkout_sessions.js";
 import { FundingError, getFundingCheckoutStatus, listFundings } from "./fundings.service.js";
 import { processFundingWebhook } from "./webhooks.js";
 
@@ -65,6 +65,7 @@ export const fundingController = {
       return;
     }
     try {
+      await reconcileFundingCheckout(req.user.id, sessionId);
       res.json(await getFundingCheckoutStatus(req.user.id, sessionId));
     } catch (error) {
       sendError(res, error);

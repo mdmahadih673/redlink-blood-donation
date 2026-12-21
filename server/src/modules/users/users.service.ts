@@ -3,29 +3,90 @@ import {
   addCalendarMonths,
   User,
   userSchema,
+  type DonorSearchQuery,
+  type UsersQuery,
   type UpdateOwnProfile,
 } from "./users.model.js";
 
-export const loadUsers = async (): Promise<User[]> => {
-  const users = await userSchema
-    .find(
-      {},
-      {
+function exactLocation(value: string) {
+  return {
+    $regex: `^${value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+    $options: "i",
+  };
+}
+
+export async function searchPublicDonors(query: DonorSearchQuery) {
+  const filter: Filter<User> = {
+    role: "donor",
+    status: "active",
+    bloodGroup: query.bloodGroup,
+    district: exactLocation(query.district),
+    upazila: exactLocation(query.upazila),
+  };
+  const [donors, total] = await Promise.all([
+    userSchema
+      .find(filter, {
         projection: {
-          medicalHistory: 0,
-          emergencyContact: 0,
-          lastDonationDate: 0,
-          temporaryDeferralUntil: 0,
+          _id: 0,
+          name: 1,
+          image: 1,
+          bloodGroup: 1,
+          district: 1,
+          upazila: 1,
         },
-      },
-    )
-    .toArray();
-  return users.map((user) => ({
-    ...user,
-    id: user.id ?? user._id.toString(),
-    donationAvailability: user.donationAvailability ?? true,
-  }));
-};
+      })
+      .sort({ _id: 1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .toArray(),
+    userSchema.countDocuments(filter),
+  ]);
+  return {
+    donors: donors.map(({ name, image, bloodGroup, district, upazila }) => ({
+      name,
+      image: image ?? null,
+      bloodGroup,
+      district,
+      upazila,
+    })),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+}
+
+export async function loadUsers(query: UsersQuery) {
+  const filter: Filter<User> = query.status ? { status: query.status } : {};
+  const [users, total] = await Promise.all([
+    userSchema
+      .find(filter, {
+        projection: { _id: 0, name: 1, email: 1, image: 1, role: 1, status: 1 },
+      })
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((query.page - 1) * query.limit)
+      .limit(query.limit)
+      .toArray(),
+    userSchema.countDocuments(filter),
+  ]);
+  return {
+    users: users.map(({ name, email, image, role, status }) => ({
+      name,
+      email,
+      image: image ?? null,
+      role,
+      status,
+    })),
+    pagination: {
+      page: query.page,
+      limit: query.limit,
+      total,
+      totalPages: Math.ceil(total / query.limit),
+    },
+  };
+}
 
 function userIdFilter(userId: string): Filter<User> {
   const filters: Filter<User>[] = [{ id: userId }];

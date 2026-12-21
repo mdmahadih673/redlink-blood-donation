@@ -30,6 +30,23 @@ export interface User {
 
 export const userSchema = db.collection<User>("users");
 
+export const donorSearchQuerySchema = z.object({
+  bloodGroup: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"]),
+  district: z.string().trim().min(1).max(100),
+  upazila: z.string().trim().min(1).max(100),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export const usersQuerySchema = z.object({
+  status: z.enum(["active", "blocked"]).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+});
+
+export type DonorSearchQuery = z.infer<typeof donorSearchQuerySchema>;
+export type UsersQuery = z.infer<typeof usersQuerySchema>;
+
 export const updateOwnProfileSchema = z
   .object({
     name: z.string().trim().min(2).max(100).optional(),

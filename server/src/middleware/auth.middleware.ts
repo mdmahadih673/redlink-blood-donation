@@ -1,7 +1,5 @@
-import { fromNodeHeaders } from "better-auth/node";
 import type { NextFunction, Request, Response } from "express";
 import { ObjectId, type Filter } from "mongodb";
-import { auth } from "../lib/auth.js";
 import { userSchema, type User } from "../modules/users/users.model.js";
 
 declare global {
@@ -36,9 +34,22 @@ export const requireAuth = async (
   next: NextFunction,
 ): Promise<void> => {
   try {
-    const session = await auth.api.getSession({
-      headers: fromNodeHeaders(req.headers),
-    });
+    const authOrigin =
+      process.env.NEXT_AUTH_URL ||
+      (process.env.CLIENT_ORIGIN || "http://localhost:3000").split(",")[0].trim();
+    const response = req.headers.cookie
+      ? await fetch(new URL("/api/auth/get-session", authOrigin), {
+          headers: { cookie: req.headers.cookie },
+          cache: "no-store",
+          redirect: "error",
+        })
+      : null;
+    if (response && !response.ok) {
+      throw new Error(`Session service returned ${response.status}`);
+    }
+    const session = response
+      ? ((await response.json()) as { user?: { id?: string } } | null)
+      : null;
 
     if (!session?.user?.id) {
       res.status(401).json({
@@ -63,6 +74,10 @@ export const requireAuth = async (
         message: "Forbidden: Your account has been blocked",
       });
       return;
+    }
+
+    for (const cookie of response?.headers.getSetCookie() ?? []) {
+      res.append("Set-Cookie", cookie);
     }
 
     req.user = user;

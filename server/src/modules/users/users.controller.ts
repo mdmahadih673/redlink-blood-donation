@@ -1,16 +1,53 @@
 import { Request, Response } from "express";
-import { updateOwnProfileSchema } from "./users.model.js";
-import { loadUsers, updateOwnUserProfile } from "./users.service.js";
+import {
+  donorSearchQuerySchema,
+  updateOwnProfileSchema,
+  usersQuerySchema,
+} from "./users.model.js";
+import {
+  loadUsers,
+  searchPublicDonors,
+  updateOwnUserProfile,
+} from "./users.service.js";
 
 const allUsers = async (req: Request, res: Response) => {
+  const parsed = usersQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({
+        message: parsed.error.issues[0]?.message ?? "Invalid query parameters",
+        errors: parsed.error.issues,
+      });
+    return;
+  }
   try {
-    const users = await loadUsers();
+    const users = await loadUsers(parsed.data);
     res.status(200).json(users);
   } catch (error) {
     console.error("Failed to load users:", error);
     res.status(500).json({
       message: "Failed to load users",
     });
+  }
+};
+
+const searchDonors = async (req: Request, res: Response) => {
+  const parsed = donorSearchQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res
+      .status(400)
+      .json({
+        message: parsed.error.issues[0]?.message ?? "Invalid search parameters",
+        errors: parsed.error.issues,
+      });
+    return;
+  }
+  try {
+    res.status(200).json(await searchPublicDonors(parsed.data));
+  } catch (error) {
+    console.error("Failed to search donors:", error);
+    res.status(500).json({ message: "Failed to search donors" });
   }
 };
 
@@ -103,4 +140,4 @@ const updateOwnProfile = async (req: Request, res: Response) => {
   }
 };
 
-export default { allUsers, getOwnProfile, updateOwnProfile };
+export default { allUsers, searchDonors, getOwnProfile, updateOwnProfile };

@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Droplet, MapPin, Search } from "lucide-react";
-import { BLOOD_GROUPS, type PublicDonorsResponse } from "@/types/donor";
+import { Droplet, Info, MapPin, Search, X } from "lucide-react";
+import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
@@ -15,6 +15,16 @@ export default function DonorsDirectory() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
+  const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
+
+  useEffect(() => {
+    if (!selectedDonor) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSelectedDonor(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedDonor]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,6 +129,14 @@ export default function DonorsDirectory() {
                   <p className={`mt-5 inline-flex rounded-full px-3 py-1 text-xs font-semibold ${donor.donationAvailability ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-600"}`}>
                     {donor.donationAvailability ? "Available to donate" : "Currently unavailable"}
                   </p>
+                  <button
+                    type="button"
+                    aria-label={`View public details for ${donor.name}`}
+                    onClick={() => setSelectedDonor(donor)}
+                    className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                  >
+                    <Info aria-hidden="true" className="h-4 w-4" /> Donor details
+                  </button>
                 </article>
               ))}
             </div>
@@ -132,6 +150,39 @@ export default function DonorsDirectory() {
           </>
         )}
       </div>
+      {selectedDonor && (
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedDonor(null); }}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="donor-details-title"
+            className="w-full max-w-lg rounded-t-3xl border border-slate-200 bg-white p-5 shadow-2xl animate-in fade-in slide-in-from-bottom-2 duration-200 sm:rounded-3xl sm:p-6"
+          >
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex min-w-0 items-center gap-4">
+                {selectedDonor.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={selectedDonor.image} alt="" className="h-16 w-16 shrink-0 rounded-2xl border border-slate-100 object-cover" />
+                ) : (
+                  <span aria-hidden="true" className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl bg-[#FEF2F2] text-xl font-bold text-[#B91C1C]">{selectedDonor.name.slice(0, 1).toUpperCase()}</span>
+                )}
+                <div className="min-w-0">
+                  <p className="text-xs font-bold uppercase tracking-widest text-[#DC2626]">Public donor profile</p>
+                  <h2 id="donor-details-title" className="mt-1 truncate text-xl font-bold text-slate-900">{selectedDonor.name}</h2>
+                </div>
+              </div>
+              <button type="button" aria-label="Close donor details" onClick={() => setSelectedDonor(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"><X className="h-4 w-4" /></button>
+            </div>
+            <dl className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Blood group</dt><dd className="mt-1 font-semibold text-slate-900">{selectedDonor.bloodGroup ?? "Not provided"}</dd></div>
+              <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Location</dt><dd className="mt-1 font-semibold text-slate-900">{[selectedDonor.upazila, selectedDonor.district].filter(Boolean).join(", ") || "Not provided"}</dd></div>
+              <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Donation availability</dt><dd className="mt-1 font-semibold text-slate-900">{selectedDonor.donationAvailability ? "Available to donate" : "Currently unavailable"}</dd></div>
+              <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Last donation date</dt><dd className="mt-1 font-semibold text-slate-900">Not shared publicly</dd></div>
+            </dl>
+            <p className="mt-4 text-xs leading-5 text-slate-500">This profile shows information available for public viewing. Private contact and medical information is not displayed.</p>
+          </section>
+        </div>
+      )}
     </main>
   );
 }

@@ -102,8 +102,8 @@ export default function DonorsDirectory() {
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Find blood donors</h1>
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
-        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 sm:flex-row">
-          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${searchExpanded ? "w-full sm:w-96" : "sm:w-11"}`}>
+        <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 md:flex-row md:items-center">
+          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-[800ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${searchExpanded ? "w-full md:w-96" : "md:w-11"}`}>
             <AnimatePresence initial={false}>
               {searchExpanded ? (
                 <motion.div
@@ -111,7 +111,7 @@ export default function DonorsDirectory() {
                   initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
                   exit={{ opacity: 0, x: -6 }}
-                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: "easeOut" }}
+                  transition={{ duration: reduceMotion ? 0 : 0.55, ease: [0.4, 0, 0.2, 1] }}
                   className="relative h-full w-full"
                 >
                   <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
@@ -155,7 +155,7 @@ export default function DonorsDirectory() {
           </div>
           <select
             aria-label="Filter by blood group"
-            className={`${control} sm:min-w-48`}
+            className={`${control} w-full md:ml-auto md:w-auto md:min-w-48`}
             value={bloodGroup}
             onChange={(event) => { setBloodGroup(event.target.value); setPage(1); }}
           >

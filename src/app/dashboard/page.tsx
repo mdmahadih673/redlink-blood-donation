@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowUpRight, HeartHandshake, House, UserRound } from "lucide-react";
+import { ArrowUpRight, ClipboardList, HeartHandshake, House, UserRound } from "lucide-react";
 import { requireRoles } from "@/lib/route-access";
 
 export default async function DashboardPage() {
@@ -13,6 +13,12 @@ export default async function DashboardPage() {
 
   const isVolunteer = role === "volunteer";
   const links = [
+    ...(isVolunteer ? [{
+      href: "/dashboard/all-blood-donation-request",
+      label: "Donation requests",
+      description: "View and update donation request statuses.",
+      icon: ClipboardList,
+    }] : []),
     {
       href: "/profile",
       label: "My profile",

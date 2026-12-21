@@ -328,6 +328,12 @@ test(
       (await call("/admin/payments", { cookie: donor.cookie })).status,
       403,
     );
+    assert.equal((await call("/admin/payments")).status, 401);
+    assert.equal((await call(`/admin/payments/${payment._id}`)).status, 401);
+    assert.equal(
+      (await call(`/admin/payments/${payment._id}`, { cookie: donor.cookie })).status,
+      403,
+    );
 
     async function deliver(type, object, valid = true) {
       const payload = JSON.stringify({
@@ -437,7 +443,27 @@ test(
       .updateOne({ _id: payment.userId }, { $set: { role: "admin" } });
     const admin = await call("/admin/payments", { cookie: donor.cookie });
     assert.equal(admin.status, 200);
-    assert.equal((await admin.json()).payments[0].status, "succeeded");
+    const adminList = await admin.json();
+    assert.equal(adminList.payments[0].status, "succeeded");
+    assert.equal(adminList.pagination.total, 1);
+    assert.equal(
+      (
+        await call("/admin/payments?search=pi_local_success&status=succeeded&page=1&limit=1", {
+          cookie: donor.cookie,
+        })
+      ).status,
+      200,
+    );
+    assert.equal((await call("/admin/payments?page=0", { cookie: donor.cookie })).status, 400);
+    assert.equal((await call("/admin/payments/not-an-object-id", { cookie: donor.cookie })).status, 400);
+    const detailResponse = await call(`/admin/payments/${payment._id}`, { cookie: donor.cookie });
+    assert.equal(detailResponse.status, 200);
+    const detail = await detailResponse.json();
+    assert.equal(detail.id, String(payment._id));
+    assert.equal(detail.status, "succeeded");
+    assert.equal(detail.user.email, "funding-donor@example.test");
+    assert.equal("clientSecret" in detail, false);
+    assert.equal("paymentMethodDetails" in detail, false);
     assert.equal(
       (
         await call("/admin/payments", {

@@ -82,6 +82,9 @@ export async function createDonationRequest(
   user: User,
   input: CreateDonationRequestInput,
 ): Promise<DonationRequestResponse> {
+  if (user.role !== "donor" && user.role !== "admin") {
+    throw new DonationRequestActionError("Forbidden: Cannot create donation requests", 403);
+  }
   const now = new Date();
   const document: DonationRequestDocument = {
     ...input,
@@ -105,7 +108,7 @@ export async function loadDonationRequests(
 ) {
   const filter: Filter<DonationRequestDocument> = {};
   const clauses: Filter<DonationRequestDocument>[] = [];
-  if (currentUser.role !== "admin") clauses.push(userIdFilter(currentUser.id));
+  if (currentUser.role === "donor") clauses.push(userIdFilter(currentUser.id));
   if (query.status) filter.status = query.status;
   if (query.bloodGroup) filter.bloodGroup = query.bloodGroup;
   if (query.search) {
@@ -154,7 +157,7 @@ export async function loadDonationRequestById(
     _id: new ObjectId(id),
   });
   if (!request) return null;
-  if (currentUser.role !== "admin" && !ownsRequest(request, currentUser.id)) {
+  if (currentUser.role === "donor" && !ownsRequest(request, currentUser.id)) {
     throw new DonationRequestActionError(
       "You can only access your own donation requests",
       403,
@@ -171,7 +174,8 @@ export async function updateDonationRequest(
   const filter: Filter<DonationRequestDocument> = { _id: new ObjectId(id) };
   const current = await donationRequestsCollection.findOne(filter);
   if (!current) return null;
-  if (currentUser.role !== "admin" && !ownsRequest(current, currentUser.id)) {
+  if (currentUser.role !== "admin" &&
+      (currentUser.role !== "donor" || !ownsRequest(current, currentUser.id))) {
     throw new DonationRequestActionError(
       "You can only update your own donation requests",
       403,
@@ -202,7 +206,8 @@ export async function deleteDonationRequest(
   const filter: Filter<DonationRequestDocument> = { _id: new ObjectId(id) };
   const current = await donationRequestsCollection.findOne(filter);
   if (!current) return false;
-  if (currentUser.role !== "admin" && !ownsRequest(current, currentUser.id)) {
+  if (currentUser.role !== "admin" &&
+      (currentUser.role !== "donor" || !ownsRequest(current, currentUser.id))) {
     throw new DonationRequestActionError(
       "You can only delete your own donation requests",
       403,
@@ -258,15 +263,22 @@ export async function updateDonationRequestStatus(
   status: DonationRequestStatus,
   currentUser: User,
 ): Promise<DonationRequestResponse | null> {
-  if (currentUser.role !== "admin" && currentUser.role !== "donor") {
+  if (currentUser.role !== "admin" && currentUser.role !== "donor" && currentUser.role !== "volunteer") {
     throw new DonationRequestActionError(
-      "Only donors and admins can update donation status",
+      "Forbidden: Cannot update donation status",
       403,
     );
   }
   const filter = { _id: new ObjectId(id) };
   const current = await donationRequestsCollection.findOne(filter);
   if (!current) return null;
+  if (currentUser.role === "volunteer" &&
+      (current.status !== "inprogress" || (status !== "done" && status !== "canceled"))) {
+    throw new DonationRequestActionError(
+      "Volunteers can only mark in-progress requests done or canceled",
+      403,
+    );
+  }
   if (current.status === "pending" && status === "inprogress") {
     throw new DonationRequestActionError(
       "Use the donation confirmation action to assign a donor",
@@ -278,7 +290,7 @@ export async function updateDonationRequestStatus(
     );
   }
   if (
-    currentUser.role !== "admin" &&
+    currentUser.role === "donor" &&
     !ownsRequest(current, currentUser.id) &&
     !isAssignedDonor(current, currentUser.id)
   ) {

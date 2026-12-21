@@ -66,10 +66,10 @@ const list = async (req: Request, res: Response) => {
       .json({ success: false, message: "Authentication required" });
     return;
   }
-  if (req.user.role !== "donor" && req.user.role !== "admin") {
+  if (!["donor", "volunteer", "admin"].includes(req.user.role)) {
     res.status(403).json({
       success: false,
-      message: "Only donors and admins can access donation requests",
+      message: "Forbidden: Donation request access required",
     });
     return;
   }
@@ -105,10 +105,10 @@ const getById = async (req: Request, res: Response) => {
       .json({ success: false, message: "Authentication required" });
     return;
   }
-  if (req.user.role !== "donor" && req.user.role !== "admin") {
+  if (!["donor", "volunteer", "admin"].includes(req.user.role)) {
     res.status(403).json({
       success: false,
-      message: "Only donors and admins can access donation requests",
+      message: "Forbidden: Donation request access required",
     });
     return;
   }

@@ -344,6 +344,10 @@ test(
     assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: "Reply" } })).status, 403);
     assert.equal((await call(`/messages/conversations/${conversation.id}/block`, { cookie: donor.cookie, method: "DELETE" })).status, 200);
     assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: "Reply" } })).status, 201);
+    for (let index = 0; index < 9; index++) {
+      assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: `Reply ${index}` } })).status, 201);
+    }
+    assert.equal((await call(`/messages/conversations/${conversation.id}/messages`, { cookie: other.cookie, method: "POST", body: { text: "Too many messages" } })).status, 429);
     // Reuse the indexes described in the existing database design.
     await db
       .collection("payments")

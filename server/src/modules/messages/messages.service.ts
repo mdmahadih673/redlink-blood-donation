@@ -53,6 +53,14 @@ async function blockedBetween(firstId: ObjectId, secondId: ObjectId) {
   }));
 }
 
+async function blockState(userId: ObjectId, otherUserId: ObjectId) {
+  const [blockedByMe, blockedByOther] = await Promise.all([
+    userBlocks.findOne({ blockerId: userId, blockedId: otherUserId }),
+    userBlocks.findOne({ blockerId: otherUserId, blockedId: userId }),
+  ]);
+  return { blockedByMe: Boolean(blockedByMe), blockedByOther: Boolean(blockedByOther) };
+}
+
 function otherId(conversation: ConversationDocument, userId: ObjectId) {
   return conversation.participantIds.find((id) => !id.equals(userId))!;
 }
@@ -94,7 +102,7 @@ export async function startConversation(senderId: string, recipientId: string) {
     conversation = await conversations.findOne({ participantKey });
   }
   if (!conversation) throw new MessageError(500, "Could not open conversation.");
-  return { id: conversation._id.toString(), otherUser: await publicUser(recipientObjectId), updatedAt: conversation.updatedAt };
+  return { id: conversation._id.toString(), otherUser: await publicUser(recipientObjectId), updatedAt: conversation.updatedAt, ...await blockState(senderObjectId, recipientObjectId) };
 }
 
 export async function listConversations(userId: string) {
@@ -105,6 +113,7 @@ export async function listConversations(userId: string) {
     id: conversation._id.toString(),
     otherUser: await publicUser(otherId(conversation, ownerId)),
     updatedAt: conversation.updatedAt,
+    ...await blockState(ownerId, otherId(conversation, ownerId)),
   })));
 }
 

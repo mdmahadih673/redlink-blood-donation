@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
+import { authClient } from "@/lib/auth-client";
 import type { AdminUserRecord, AdminUsersResponse } from "@/types/admin";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -101,15 +102,11 @@ export default function AdminUsersPage() {
     event.preventDefault();
     setCreating(true);
     try {
-      const r = await fetch(`${api}/api/auth/sign-up/email`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...createForm, role: "donor" }),
+      const { error } = await authClient.signUp.email({
+        ...createForm,
+        fetchOptions: { credentials: "omit" },
       });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok || body.error)
-        throw new Error(body.message || "Could not create account.");
+      if (error) throw new Error(error.message || "Could not create account.");
       toast.success("User account created as Donor");
       setCreateOpen(false);
       setCreateForm({
@@ -466,8 +463,7 @@ export default function AdminUsersPage() {
                 </button>
               </div>
               <p className="mt-3 text-[11px] leading-5 text-slate-400">
-                Uses the existing Better Auth sign-up endpoint. Signup may set
-                the new account as the active session.
+                Creates a donor account while keeping your current session.
               </p>
             </motion.form>
           </motion.div>

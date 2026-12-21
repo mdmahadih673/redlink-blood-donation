@@ -1,5 +1,6 @@
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
+import { APIError } from "better-auth/api";
+import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 
 const client = new MongoClient(process.env.MONGODB_URL as string);
@@ -74,6 +75,26 @@ export const auth = betterAuth({
         required: false,
         defaultValue: null,
         input: false,
+      },
+    },
+  },
+  databaseHooks: {
+    session: {
+      create: {
+        before: async (session) => {
+          const userId = String(session.userId);
+          const filters = ObjectId.isValid(userId)
+            ? [{ _id: new ObjectId(userId) }, { id: userId }]
+            : [{ id: userId }];
+          const user = await db
+            .collection<{ id?: string; status?: string }>("users")
+            .findOne({ $or: filters });
+          if (user?.status === "blocked") {
+            throw new APIError("FORBIDDEN", {
+              message: "Your account has been blocked",
+            });
+          }
+        },
       },
     },
   },

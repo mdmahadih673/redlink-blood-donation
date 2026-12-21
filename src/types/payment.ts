@@ -25,3 +25,13 @@ export interface AdminPaymentsResponse {
     totalPages: number;
   };
 }
+
+export interface AdminPaymentDetails extends AdminPayment {
+  funding: {
+    id: string;
+    amount: number;
+    currency: string;
+    fundingDate: string;
+    purpose: string | null;
+  } | null;
+}

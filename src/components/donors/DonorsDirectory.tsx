@@ -103,7 +103,13 @@ export default function DonorsDirectory() {
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
 
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 md:flex-row md:items-center">
-          <div className={`relative h-11 w-11 shrink-0 overflow-hidden transition-[width] duration-[1800ms] ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none ${searchExpanded ? "w-full md:w-96" : "md:w-11"}`}>
+          <div
+            style={{
+              width: searchExpanded ? "min(100%, 24rem)" : "2.75rem",
+              transition: reduceMotion ? "none" : "width 1800ms cubic-bezier(0.4, 0, 0.2, 1)",
+            }}
+            className="relative h-11 shrink-0 overflow-hidden"
+          >
             <AnimatePresence initial={false}>
               {searchExpanded ? (
                 <motion.div

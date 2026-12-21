@@ -8,6 +8,7 @@ import {
   type DonationRequestResponse,
   type DonationRequestStatus,
   type DonationRequestsQuery,
+  type PublicDonationRequest,
   type UpdateDonationRequestInput,
 } from "./donation-requests.model.js";
 
@@ -71,6 +72,19 @@ function toResponse(
     donorEmail: request.donorEmail,
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
+  };
+}
+
+function toPublicResponse(request: WithId<DonationRequestDocument>): PublicDonationRequest {
+  return {
+    id: request._id.toString(),
+    recipientName: request.recipientName,
+    recipientDistrict: request.recipientDistrict,
+    recipientUpazila: request.recipientUpazila,
+    bloodGroup: request.bloodGroup,
+    donationDate: request.donationDate,
+    donationTime: request.donationTime,
+    status: request.status,
   };
 }
 
@@ -149,15 +163,39 @@ export async function loadDonationRequests(
   };
 }
 
+export async function loadPublicDonationRequests(query: Omit<DonationRequestsQuery, "status">) {
+  const filter: Filter<DonationRequestDocument> = { status: "pending" };
+  if (query.bloodGroup) filter.bloodGroup = query.bloodGroup;
+  if (query.search) {
+    const regex = { $regex: escapeRegex(query.search), $options: "i" };
+    filter.$or = [
+      { recipientName: regex }, { recipientDistrict: regex },
+      { recipientUpazila: regex }, { bloodGroup: regex },
+    ];
+  }
+  const [requests, total] = await Promise.all([
+    donationRequestsCollection.find(filter).sort({ createdAt: -1, _id: -1 })
+      .skip((query.page - 1) * query.limit).limit(query.limit).toArray(),
+    donationRequestsCollection.countDocuments(filter),
+  ]);
+  return {
+    requests: requests.map(toPublicResponse),
+    pagination: { page: query.page, limit: query.limit, total, totalPages: Math.ceil(total / query.limit) },
+  };
+}
+
 export async function loadDonationRequestById(
   id: string,
   currentUser: User,
-): Promise<DonationRequestResponse | null> {
+): Promise<DonationRequestResponse | (PublicDonationRequest & { hospitalName: string }) | null> {
   const request = await donationRequestsCollection.findOne({
     _id: new ObjectId(id),
   });
   if (!request) return null;
   if (currentUser.role === "donor" && !ownsRequest(request, currentUser.id)) {
+    if (request.status === "pending") {
+      return { ...toPublicResponse(request), hospitalName: request.hospitalName };
+    }
     throw new DonationRequestActionError(
       "You can only access your own donation requests",
       403,
@@ -238,7 +276,7 @@ export async function confirmDonation(
     );
   }
   const updated = await donationRequestsCollection.findOneAndUpdate(
-    { ...filter, status: "pending" },
+    { ...filter, status: "pending", donorId: null },
     {
       $set: {
         status: "inprogress",

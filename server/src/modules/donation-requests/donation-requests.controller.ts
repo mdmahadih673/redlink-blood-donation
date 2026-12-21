@@ -3,6 +3,7 @@ import {
   createDonationRequestSchema,
   donationRequestIdSchema,
   donationRequestsQuerySchema,
+  publicDonationRequestsQuerySchema,
   updateDonationRequestSchema,
   updateDonationRequestStatusSchema,
 } from "./donation-requests.model.js";
@@ -13,9 +14,23 @@ import {
   DonationRequestActionError,
   loadDonationRequestById,
   loadDonationRequests,
+  loadPublicDonationRequests,
   updateDonationRequest,
   updateDonationRequestStatus,
 } from "./donation-requests.service.js";
+
+const listPublic = async (req: Request, res: Response) => {
+  const parsed = publicDonationRequestsQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ success: false, message: parsed.error.issues[0]?.message ?? "Invalid query parameters" });
+    return;
+  }
+  try {
+    res.status(200).json(await loadPublicDonationRequests(parsed.data));
+  } catch (error) {
+    respondWithError(res, error, "load public donation requests");
+  }
+};
 
 function respondWithError(res: Response, error: unknown, action: string) {
   if (error instanceof DonationRequestActionError) {
@@ -288,10 +303,10 @@ const donate = async (req: Request, res: Response) => {
         .json({ success: false, message: "Donation request not found" });
       return;
     }
-    res.status(200).json(request);
+    res.status(200).json({ id: request.id, status: request.status });
   } catch (error) {
     respondWithError(res, error, "confirm donation");
   }
 };
 
-export default { create, list, getById, update, remove, updateStatus, donate };
+export default { listPublic, create, list, getById, update, remove, updateStatus, donate };

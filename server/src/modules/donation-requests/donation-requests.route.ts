@@ -4,6 +4,7 @@ import donationRequestsController from "./donation-requests.controller.js";
 
 export const donationRequestsRouter = Router();
 
+donationRequestsRouter.get("/public", donationRequestsController.listPublic);
 donationRequestsRouter.use(requireAuth);
 donationRequestsRouter.get("/", donationRequestsController.list);
 donationRequestsRouter.post("/", donationRequestsController.create);

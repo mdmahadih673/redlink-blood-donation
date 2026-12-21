@@ -91,6 +91,13 @@ export const donationRequestsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+export const publicDonationRequestsQuerySchema = donationRequestsQuerySchema.pick({
+  search: true,
+  bloodGroup: true,
+  page: true,
+  limit: true,
+});
+
 export const donationRequestIdSchema = z.object({
   id: z
     .string()
@@ -142,3 +149,8 @@ export interface DonationRequestResponse {
   createdAt: Date;
   updatedAt: Date;
 }
+
+export type PublicDonationRequest = Pick<DonationRequestResponse,
+  "id" | "recipientName" | "recipientDistrict" | "recipientUpazila" |
+  "bloodGroup" | "donationDate" | "donationTime" | "status"
+>;

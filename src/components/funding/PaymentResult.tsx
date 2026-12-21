@@ -25,7 +25,6 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
   useEffect(() => {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    let checks = 0;
     async function verify() {
       setLoading(true);
       setError(null);
@@ -41,8 +40,8 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
         }
         if (controller.signal.aborted) return;
         setPayment(body as PaymentDetails);
-        if (["pending", "processing"].includes(body.status) && ++checks < 15) {
-          timer = setTimeout(() => void verify(), 2000);
+        if (["pending", "processing"].includes(body.status)) {
+          timer = setTimeout(() => void verify(), 5000);
         }
       } catch (err) {
         if (!controller.signal.aborted) {

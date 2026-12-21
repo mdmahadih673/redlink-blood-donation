@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 
@@ -11,11 +10,14 @@ const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm t
 
 export default function DonorsDirectory() {
   const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const [search, setSearch] = useState("");
   const [searchExpanded, setSearchExpanded] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
   const searchWasOpened = useRef(false);
+  const lastSyncedQuery = useRef("");
   const [bloodGroup, setBloodGroup] = useState("");
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
@@ -25,6 +27,34 @@ export default function DonorsDirectory() {
   const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
   const [contacting, setContacting] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
+
+  const queryFromUrl = searchParams.get("q") ?? "";
+  const searchParamsString = searchParams.toString();
+
+  useEffect(() => {
+    if (queryFromUrl !== lastSyncedQuery.current) {
+      lastSyncedQuery.current = queryFromUrl;
+      setSearch(queryFromUrl);
+      setPage(1);
+      setSearchExpanded(Boolean(queryFromUrl));
+    }
+  }, [queryFromUrl]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams(searchParamsString);
+      const query = search.trim();
+      if (query) params.set("q", query);
+      else params.delete("q");
+
+      const nextQuery = params.toString();
+      if (nextQuery !== searchParamsString) {
+        router.replace(`${pathname}${nextQuery ? `?${nextQuery}` : ""}`, { scroll: false });
+      }
+    }, 350);
+
+    return () => window.clearTimeout(timer);
+  }, [pathname, router, search, searchParamsString]);
 
   useEffect(() => {
     if (searchExpanded) searchInputRef.current?.focus();
@@ -108,54 +138,44 @@ export default function DonorsDirectory() {
             }}
             className="relative h-11 shrink-0 overflow-hidden transition-[width] duration-[1800ms] ease-in-out motion-reduce:transition-none"
           >
-            <AnimatePresence initial={false}>
-              {searchExpanded ? (
-                <motion.div
-                  key="expanded-donor-search"
-                  initial={{ opacity: 0, x: -6 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -6 }}
-                  transition={{ duration: 1.8, ease: "easeInOut" }}
-                  className="relative h-full w-full motion-reduce:!opacity-100 motion-reduce:!transform-none"
-                >
-                  <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
-                  <input
-                    ref={searchInputRef}
-                    aria-label="Search donor name"
-                    className={`${control} w-full pl-9 pr-12`}
-                    placeholder="Search by donor name"
-                    value={search}
-                    onKeyDown={(event) => {
-                      if (event.key === "Escape") setSearchExpanded(false);
-                    }}
-                    onChange={(event) => { setSearch(event.target.value); setPage(1); }}
-                  />
-                  <button
-                    type="button"
-                    aria-label="Close donor search"
-                    onClick={() => setSearchExpanded(false)}
-                    className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
-                  >
-                    <X aria-hidden="true" className="h-4 w-4" />
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.button
-                  key="collapsed-donor-search"
-                  ref={searchButtonRef}
-                  type="button"
-                  aria-label="Open donor search"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 1.8, ease: "easeInOut" }}
-                  onClick={() => { searchWasOpened.current = true; setSearchExpanded(true); }}
-                  className="grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] motion-reduce:!opacity-100 motion-reduce:!transform-none"
-                >
-                  <Search aria-hidden="true" className="h-4 w-4" />
-                </motion.button>
-              )}
-            </AnimatePresence>
+            <div
+              aria-hidden={!searchExpanded}
+              className={`absolute inset-0 transition-opacity duration-[1800ms] ease-in-out motion-reduce:transition-none ${searchExpanded ? "opacity-100" : "pointer-events-none opacity-0"}`}
+            >
+              <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-3.5 z-10 h-4 w-4 text-slate-400" />
+              <input
+                ref={searchInputRef}
+                aria-label="Search donor name"
+                tabIndex={searchExpanded ? 0 : -1}
+                className={`${control} w-full pl-9 pr-12`}
+                placeholder="Search by donor name"
+                value={search}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setSearchExpanded(false);
+                }}
+                onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+              />
+              <button
+                type="button"
+                aria-label="Close donor search"
+                tabIndex={searchExpanded ? 0 : -1}
+                onClick={() => setSearchExpanded(false)}
+                className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+              >
+                <X aria-hidden="true" className="h-4 w-4" />
+              </button>
+            </div>
+            <button
+              ref={searchButtonRef}
+              type="button"
+              aria-label="Open donor search"
+              aria-hidden={searchExpanded}
+              tabIndex={searchExpanded ? -1 : 0}
+              onClick={() => { searchWasOpened.current = true; setSearchExpanded(true); }}
+              className={`absolute left-0 top-0 grid h-11 w-11 place-items-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-[opacity,color,background-color,border-color] duration-[1800ms] ease-in-out hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] motion-reduce:transition-none ${searchExpanded ? "pointer-events-none opacity-0" : "opacity-100"}`}
+            >
+              <Search aria-hidden="true" className="h-4 w-4" />
+            </button>
           </div>
           <select
             aria-label="Filter by blood group"

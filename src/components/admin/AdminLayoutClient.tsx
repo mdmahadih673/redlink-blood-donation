@@ -19,7 +19,6 @@ import {
   Users,
   ClipboardList,
   UserRound,
-  WalletCards,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
@@ -32,7 +31,6 @@ const nav = [
     label: "Donation requests",
     icon: ClipboardList,
   },
-  { href: "/admin/funding", label: "Funding", icon: WalletCards },
   { href: "/admin/payments", label: "Payments", icon: CreditCard },
 ];
 const accountNav = [
@@ -43,7 +41,6 @@ const titles: Record<string, string> = {
   dashboard: "Overview",
   users: "Users",
   "donation-requests": "Donation requests",
-  funding: "Funding",
   payments: "Payments",
   profile: "Admin profile",
   settings: "Settings",

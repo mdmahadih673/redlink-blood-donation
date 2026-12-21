@@ -477,6 +477,12 @@ test(
     assert.equal(detail.id, String(payment._id));
     assert.equal(detail.status, "succeeded");
     assert.equal(detail.user.email, "funding-donor@example.test");
+    assert.equal(detail.providerPaymentIntentId, "pi_local_success");
+    assert.equal(detail.providerSessionId, payment.providerSessionId);
+    assert.equal(detail.funding.id, String(completedPayment.fundingId));
+    assert.equal(detail.funding.amount, 2500);
+    assert.equal(detail.funding.currency, "usd");
+    assert.equal(detail.funding.purpose, null);
     assert.equal("clientSecret" in detail, false);
     assert.equal("paymentMethodDetails" in detail, false);
     assert.equal(

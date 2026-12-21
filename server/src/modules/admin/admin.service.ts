@@ -47,6 +47,7 @@ export const loadAdminDashboardStats =
       donationRequestsCollection.countDocuments({ status: "done" }),
       fundingsCollection
         .aggregate<{ total: number }>([
+            { $match: { currency: { $regex: "^usd$", $options: "i" } } },
           { $group: { _id: null, total: { $sum: "$amount" } } },
         ])
         .toArray(),
@@ -344,9 +345,24 @@ export const loadAdminPaymentById = async (id: string) => {
     },
     { projection: { name: 1, email: 1 } },
   );
+  const funding = payment.fundingId
+    ? await fundingsCollection.findOne({
+        _id: payment.fundingId,
+        userId: payment.userId,
+      })
+    : null;
   return {
     ...toAdminPayment(payment),
     user: user ? { name: user.name, email: user.email } : null,
+    funding: funding
+      ? {
+          id: String(funding._id),
+          amount: funding.amount,
+          currency: funding.currency,
+          fundingDate: funding.fundingDate,
+          purpose: typeof funding.purpose === "string" ? funding.purpose : null,
+        }
+      : null,
   };
 };
 export class AdminActionError extends Error {

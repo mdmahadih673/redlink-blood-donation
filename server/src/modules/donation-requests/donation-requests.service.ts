@@ -51,6 +51,7 @@ function isAssignedDonor(
 
 function toResponse(
   request: WithId<DonationRequestDocument>,
+  includeDonorPhone = true,
 ): DonationRequestResponse {
   return {
     id: request._id.toString(),
@@ -70,6 +71,7 @@ function toResponse(
     donorId: request.donorId ? String(request.donorId) : null,
     donorName: request.donorName,
     donorEmail: request.donorEmail,
+    donorPhone: includeDonorPhone ? request.donorPhone ?? null : null,
     createdAt: request.createdAt,
     updatedAt: request.updatedAt,
   };
@@ -109,6 +111,7 @@ export async function createDonationRequest(
     donorId: null,
     donorName: null,
     donorEmail: null,
+    donorPhone: null,
     createdAt: now,
     updatedAt: now,
   };
@@ -153,7 +156,7 @@ export async function loadDonationRequests(
     donationRequestsCollection.countDocuments(filter),
   ]);
   return {
-    requests: requests.map(toResponse),
+    requests: requests.map((request) => toResponse(request, currentUser.role !== "volunteer")),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -250,7 +253,7 @@ export async function loadDonationRequestById(
       403,
     );
   }
-  return toResponse(request);
+  return toResponse(request, currentUser.role !== "volunteer");
 }
 
 export async function updateDonationRequest(
@@ -315,6 +318,7 @@ export async function deleteDonationRequest(
 export async function confirmDonation(
   id: string,
   donor: User,
+  donorPhone: string,
 ): Promise<DonationRequestResponse | null> {
   const filter = { _id: new ObjectId(id) };
   const current = await donationRequestsCollection.findOne(filter);
@@ -332,6 +336,7 @@ export async function confirmDonation(
         donorId: requesterIdValue(donor.id),
         donorName: donor.name,
         donorEmail: donor.email,
+        donorPhone,
         updatedAt: new Date(),
       },
     },
@@ -396,5 +401,5 @@ export async function updateDonationRequestStatus(
       "Donation request status changed before this update could be applied",
       409,
     );
-  return toResponse(updated);
+  return toResponse(updated, currentUser.role !== "volunteer");
 }

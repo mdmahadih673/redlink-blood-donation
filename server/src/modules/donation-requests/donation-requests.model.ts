@@ -38,6 +38,7 @@ export interface DonationRequestDocument {
   donorId: ObjectId | string | null;
   donorName: string | null;
   donorEmail: string | null;
+  donorPhone: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -113,6 +114,14 @@ export const updateDonationRequestStatusSchema = z
   })
   .strict();
 
+export const confirmDonationSchema = z.object({
+  donorPhone: z
+    .string()
+    .trim()
+    .regex(/^(?:\+?88)?01[3-9]\d{8}$/, "Enter a valid Bangladesh mobile number"),
+  sharePhone: z.boolean().refine((value) => value, "Consent to share the phone number is required"),
+}).strict();
+
 export const isValidDonationRequestTransition = (
   current: DonationRequestStatus,
   next: DonationRequestStatus,
@@ -146,6 +155,7 @@ export interface DonationRequestResponse {
   donorId: string | null;
   donorName: string | null;
   donorEmail: string | null;
+  donorPhone: string | null;
   createdAt: Date;
   updatedAt: Date;
 }

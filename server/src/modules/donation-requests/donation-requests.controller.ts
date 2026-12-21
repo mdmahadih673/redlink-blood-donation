@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import {
   createDonationRequestSchema,
+  confirmDonationSchema,
   donationRequestIdSchema,
   donationRequestsQuerySchema,
   publicDonationRequestsQuerySchema,
@@ -321,8 +322,17 @@ const donate = async (req: Request, res: Response) => {
       .json({ success: false, message: "Only donors can confirm a donation" });
     return;
   }
+  const body = confirmDonationSchema.safeParse(req.body ?? {});
+  if (!body.success) {
+    res.status(400).json({
+      success: false,
+      message: body.error.issues[0]?.message ?? "A valid phone number is required",
+      errors: body.error.issues,
+    });
+    return;
+  }
   try {
-    const request = await confirmDonation(params.data.id, req.user);
+    const request = await confirmDonation(params.data.id, req.user, body.data.donorPhone);
     if (!request) {
       res
         .status(404)

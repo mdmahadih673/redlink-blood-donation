@@ -23,6 +23,16 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
     ...(query.bloodGroup ? { bloodGroup: query.bloodGroup } : {}),
     ...(query.district ? { district: exactLocation(query.district) } : {}),
     ...(query.upazila ? { upazila: exactLocation(query.upazila) } : {}),
+    ...(query.donationAvailability === undefined
+      ? {}
+      : query.donationAvailability
+        ? {
+            $or: [
+              { donationAvailability: true },
+              { donationAvailability: { $exists: false } },
+            ],
+          }
+        : { donationAvailability: false }),
   };
   const [donors, total] = await Promise.all([
     userSchema

@@ -27,6 +27,7 @@ export interface AdminPaymentsResponse {
 }
 
 export interface AdminPaymentDetails extends AdminPayment {
+  paymentMethod: string | null;
   funding: {
     id: string;
     amount: number;

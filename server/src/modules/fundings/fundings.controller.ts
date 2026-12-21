@@ -1,8 +1,9 @@
 import type { Request, Response } from "express";
 import { createFundingSchema, fundingPageSchema } from "./fundings.model.js";
-import { createFundingCheckout, reconcileFundingCheckout } from "./checkout_sessions.js";
-import { FundingError, getFundingCheckoutStatus, listFundings } from "./fundings.service.js";
-import { processFundingWebhook } from "./webhooks.js";
+import { createFundingCheckout, reconcileFundingCheckout } from "../payments/checkout_sessions.js";
+import { getPaymentCheckoutStatus } from "../payments/payments.service.js";
+import { processFundingWebhook } from "../payments/webhooks.js";
+import { FundingError, listFundings } from "./fundings.service.js";
 
 function sendError(res: Response, error: unknown) {
   if (error instanceof FundingError) {
@@ -66,7 +67,7 @@ export const fundingController = {
     }
     try {
       await reconcileFundingCheckout(req.user.id, sessionId);
-      res.json(await getFundingCheckoutStatus(req.user.id, sessionId));
+      res.json(await getPaymentCheckoutStatus(req.user.id, sessionId));
     } catch (error) {
       sendError(res, error);
     }

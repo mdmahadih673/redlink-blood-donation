@@ -1,7 +1,9 @@
 import { ObjectId } from "mongodb";
 import type Stripe from "stripe";
-import { fundings, payments, type PaymentDocument } from "./fundings.model.js";
-import { FundingError, ensureIndexes, duplicateKey } from "./fundings.service.js";
+import { fundings } from "../fundings/fundings.model.js";
+import { payments, type PaymentDocument } from "./payments.model.js";
+import { FundingError } from "../fundings/fundings.service.js";
+import { ensureIndexes, duplicateKey } from "./payments.service.js";
 import { getStripe } from "./stripe.js";
 
 async function findPayment(metadata: Stripe.Metadata | null) {

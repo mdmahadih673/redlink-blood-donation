@@ -1,7 +1,8 @@
 import { ObjectId } from "mongodb";
 import type { User } from "../users/users.model.js";
-import { payments, type PaymentDocument } from "./fundings.model.js";
-import { FundingError, ensureIndexes, duplicateKey, userObjectId } from "./fundings.service.js";
+import { payments, type PaymentDocument } from "./payments.model.js";
+import { FundingError, userObjectId } from "../fundings/fundings.service.js";
+import { ensureIndexes, duplicateKey } from "./payments.service.js";
 import { getStripe } from "./stripe.js";
 import { applyCheckoutSession } from "./webhooks.js";
 

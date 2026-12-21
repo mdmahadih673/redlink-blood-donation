@@ -1,5 +1,5 @@
 import Stripe from "stripe";
-import { FundingError } from "./fundings.service.js";
+import { FundingError } from "../fundings/fundings.service.js";
 
 let stripe: Stripe | undefined;
 

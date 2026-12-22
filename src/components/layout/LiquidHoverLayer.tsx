@@ -34,10 +34,10 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
         }}
         transition={
           shouldReduceMotion
-            ? { duration: 0.14 }
+            ? { duration: 0.07 }
             : {
-                duration: engaged ? 1.5 : 1.5,
-                delay: engaged ? 1.5 : 0,
+                duration: engaged ? 0.75 : 0.75,
+                delay: engaged ? 0.75 : 0,
                 ease: [0.42, 0, 0.18, 1],
               }
         }
@@ -65,7 +65,7 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
               }}
               exit={{ opacity: 0 }}
               transition={{
-                duration: 1.5,
+                duration: 0.75,
                 times: [0, 0.28, 0.72, 1],
                 ease: [0.42, 0, 0.18, 1],
               }}
@@ -83,8 +83,8 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
               initial={{ scale: 0.3, opacity: 0 }}
               animate={{ scale: [0.3, 2.5], opacity: [0, 0.8, 0] }}
               transition={{
-                duration: 0.5,
-                delay: 1.5,
+                duration: 0.25,
+                delay: 0.75,
                 ease: [0.42, 0, 0.18, 1],
               }}
             />
@@ -102,8 +102,8 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
                   opacity: [0, 0.9, 0],
                 }}
                 transition={{
-                  duration: 0.5,
-                  delay: 1.5,
+                  duration: 0.25,
+                  delay: 0.75,
                   ease: [0.42, 0, 0.18, 1],
                 }}
               />
@@ -117,8 +117,8 @@ export function LiquidHoverLayer({ engaged, children }: LiquidHoverLayerProps) {
               initial={{ opacity: 0 }}
               animate={{ opacity: [0, 0.32, 0] }}
               transition={{
-                duration: 0.5,
-                delay: 1.5,
+                duration: 0.25,
+                delay: 0.75,
                 ease: [0.42, 0, 0.18, 1],
               }}
             >

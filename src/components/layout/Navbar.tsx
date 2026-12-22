@@ -54,7 +54,7 @@ export function Navbar({ visible = true }: NavbarProps) {
 
   return (
     <header
-      className={`absolute inset-x-0 top-0 z-50 w-full bg-transparent transition-all duration-1000 ease-out ${
+      className={`absolute inset-x-0 top-0 z-50 w-full bg-transparent transition-all duration-500 ease-out ${
         visible
           ? "translate-y-0 opacity-100"
           : "-translate-y-3 opacity-0 pointer-events-none"
@@ -77,7 +77,7 @@ export function Navbar({ visible = true }: NavbarProps) {
                 backgroundColor: brandEngaged ? "#FEE2E2" : "#FEF2F2",
               }}
               transition={{
-                duration: reduceMotion ? 0.14 : 1.5,
+                duration: reduceMotion ? 0.07 : 0.75,
                 ease: [0.42, 0, 0.18, 1],
               }}
               className="pointer-events-none absolute left-1.5 top-1/2 h-9 w-9 -translate-y-1/2 rounded-lg border border-[#FECACA]"
@@ -180,7 +180,7 @@ export function Navbar({ visible = true }: NavbarProps) {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#E2E8F0] bg-white md:hidden animate-in fade-in slide-in-from-top-1 duration-150">
+        <div className="border-t border-[#E2E8F0] bg-white md:hidden animate-in fade-in slide-in-from-top-1 duration-[75ms]">
           <nav
             aria-label="Mobile"
             className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6"

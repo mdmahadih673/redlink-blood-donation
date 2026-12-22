@@ -83,10 +83,10 @@ export function UserProfileDropdown({
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         whileTap={shouldReduceMotion ? undefined : { scale: 0.98 }}
-        transition={{ duration: 0.12 }}
+        transition={{ duration: 0.06 }}
         aria-expanded={open}
         aria-haspopup="menu"
-        className={`relative inline-flex h-10 items-center gap-2.5 overflow-hidden rounded-full border bg-white pl-1.5 pr-3 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] ${
+        className={`relative inline-flex h-10 items-center gap-2.5 overflow-hidden rounded-full border bg-white pl-1.5 pr-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] ${
           engaged ? "border-[#B91C1C]" : "border-[#E2E8F0] text-[#0F172A]"
         }`}
       >
@@ -108,10 +108,10 @@ export function UserProfileDropdown({
           animate={{ y: engaged && !shouldReduceMotion ? -1 : 0 }}
           style={{ color: engaged ? "#FFFFFF" : "#0F172A" }}
           transition={{
-            y: { duration: 0.7, ease: LIQUID_EASE },
+            y: { duration: 0.35, ease: LIQUID_EASE },
             color: {
-              duration: shouldReduceMotion ? 0.14 : engaged ? 0.5 : 1.5,
-              delay: shouldReduceMotion || !engaged ? 0 : 1.5,
+              duration: shouldReduceMotion ? 0.07 : engaged ? 0.25 : 0.75,
+              delay: shouldReduceMotion || !engaged ? 0 : 0.75,
               ease: LIQUID_EASE,
             },
           }}
@@ -123,10 +123,10 @@ export function UserProfileDropdown({
           animate={{ rotate: open ? 180 : 0 }}
           style={{ color: engaged ? "#FFFFFF" : "#64748B" }}
           transition={{
-            rotate: { duration: 0.18, ease: LIQUID_EASE },
+            rotate: { duration: 0.09, ease: LIQUID_EASE },
             color: {
-              duration: shouldReduceMotion ? 0.14 : engaged ? 0.5 : 1.5,
-              delay: shouldReduceMotion || !engaged ? 0 : 1.5,
+              duration: shouldReduceMotion ? 0.07 : engaged ? 0.25 : 0.75,
+              delay: shouldReduceMotion || !engaged ? 0 : 0.75,
               ease: LIQUID_EASE,
             },
           }}
@@ -144,7 +144,7 @@ export function UserProfileDropdown({
             initial={{ opacity: 0, y: -6, scale: 0.97 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+            transition={{ duration: 0.08, ease: [0.22, 1, 0.36, 1] }}
             className="absolute right-0 mt-2 w-64 origin-top-right rounded-xl border border-[#E2E8F0] bg-white p-1.5 shadow-lg"
           >
             {/* User Information */}

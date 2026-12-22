@@ -30,8 +30,8 @@ export function NavigationItem({ href, label, isActive }: NavigationItemProps) {
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
         whileTap={shouldReduceMotion ? undefined : { scale: 0.97 }}
-        transition={{ duration: 0.12 }}
-        className={`relative inline-flex items-center justify-center overflow-hidden rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-1 ${
+        transition={{ duration: 0.06 }}
+        className={`relative inline-flex items-center justify-center overflow-hidden rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-1 ${
           isActive && !engaged
             ? "bg-[#FEF2F2] text-[#DC2626] ring-1 ring-[#FECACA]"
             : engaged
@@ -48,10 +48,10 @@ export function NavigationItem({ href, label, isActive }: NavigationItemProps) {
             color: engaged ? "#FFFFFF" : isActive ? "#DC2626" : "#0F172A",
           }}
           transition={{
-            y: { duration: 0.7, ease: LIQUID_EASE },
+            y: { duration: 0.35, ease: LIQUID_EASE },
             color: {
-              duration: shouldReduceMotion ? 0.14 : engaged ? 0.5 : 1.5,
-              delay: shouldReduceMotion || !engaged ? 0 : 1.5,
+              duration: shouldReduceMotion ? 0.07 : engaged ? 0.25 : 0.75,
+              delay: shouldReduceMotion || !engaged ? 0 : 0.75,
               ease: LIQUID_EASE,
             },
           }}

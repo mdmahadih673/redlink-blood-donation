@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
+import DashboardNotifications from "@/components/dashboard/DashboardNotifications";
 
 const donorLinks = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -111,6 +112,7 @@ export default function DonorDashboardLayout({ children, role = "donor" }: { chi
             <p className="truncate text-xs text-slate-400">{isVolunteer ? "Volunteer" : "Donor"} <span className="px-1.5">/</span><span className="font-semibold text-slate-700">{pageLabel}</span></p>
             <button type="button" aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} aria-expanded={!sidebarCollapsed} title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={() => setSidebarCollapsed((collapsed) => !collapsed)} className="hidden h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]/40 md:grid">{sidebarCollapsed ? <PanelLeftOpen className="h-[18px] w-[18px]" /> : <PanelLeftClose className="h-[18px] w-[18px]" />}</button>
           </div>
+          <div className="ml-auto"><DashboardNotifications /></div>
         </header>
         <main className="px-4 py-5 sm:px-6 sm:py-7 lg:px-8"><div className="mx-auto max-w-[1240px]">{children}</div></main>
       </div>

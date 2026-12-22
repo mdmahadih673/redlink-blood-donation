@@ -142,11 +142,14 @@
 /* Shared navbar-style liquid hover motion for native buttons. */
 button:enabled,
 a.redlink-liquid-button {
-  position: relative;
   isolation: isolate;
   transition-property: translate, scale, color, background-color, border-color, box-shadow, opacity;
   transition-duration: 750ms;
   transition-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
+}
+
+button:enabled:not(.absolute):not(.fixed):not(.sticky):not(.relative) {
+  position: relative;
 }
 
 button:enabled::before,

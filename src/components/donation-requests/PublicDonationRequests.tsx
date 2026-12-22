@@ -100,7 +100,7 @@ export default function PublicDonationRequests() {
                 <div className="flex items-start justify-between gap-3"><h2 className="text-lg font-bold">{request.recipientName}</h2><span className="rounded-lg bg-[#FEF2F2] px-2.5 py-1 text-sm font-bold text-[#B91C1C]"><Droplet className="mr-1 inline h-3.5 w-3.5" />{request.bloodGroup}</span></div>
                 <p className="mt-4 flex items-center gap-2 text-sm text-slate-600"><MapPin className="h-4 w-4 text-[#DC2626]" />{request.recipientUpazila}, {request.recipientDistrict}</p>
                 <p className="mt-2 flex items-center gap-2 text-sm text-slate-600"><CalendarDays className="h-4 w-4 text-[#DC2626]" />{request.donationDate} · {request.donationTime}</p>
-                <Link href={`/donation-requests/${request.id}`} className="mt-5 inline-flex rounded-lg bg-[#DC2626] px-3 py-2 text-sm font-semibold text-white hover:bg-[#B91C1C]">View details</Link>
+                <Link href={`/donation-requests/${request.id}`} className="redlink-liquid-button mt-5 inline-flex rounded-lg bg-[#DC2626] px-3 py-2 text-sm font-semibold text-white hover:bg-[#B91C1C]">View details</Link>
               </article>)}
             </div>}
         {!loading && !error && <div className="mt-6 flex flex-wrap items-center justify-between gap-3 text-sm text-slate-600">

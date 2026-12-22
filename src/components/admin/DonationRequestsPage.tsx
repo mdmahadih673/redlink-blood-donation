@@ -80,6 +80,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const pageSize = 5;
   const [loading, setLoading] = useState(true);
+  const [volunteerCounts, setVolunteerCounts] = useState<{ pending: number; inProgress: number } | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [details, setDetails] = useState<AdminDonationRequestRecord | null>(null);
@@ -144,6 +145,32 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       setLoading(false);
     }
   }, [endpoint, page, pageSize, search, status, bloodGroup]);
+
+  const loadVolunteerCounts = useCallback(async () => {
+    if (!volunteer) return;
+    try {
+      const responses = await Promise.all([
+        fetch(`${endpoint}?page=1&limit=1&status=pending`, { credentials: "include", cache: "no-store" }),
+        fetch(`${endpoint}?page=1&limit=1&status=inprogress`, { credentials: "include", cache: "no-store" }),
+      ]);
+      const bodies = await Promise.all(responses.map(async (response) => {
+        const body = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(body.message || "Could not load request counts.");
+        return body as AdminDonationRequestsResponse;
+      }));
+      setVolunteerCounts({
+        pending: bodies[0].pagination.total,
+        inProgress: bodies[1].pagination.total,
+      });
+    } catch {
+      setVolunteerCounts(null);
+    }
+  }, [endpoint, volunteer]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => void loadVolunteerCounts(), 0);
+    return () => window.clearTimeout(timer);
+  }, [loadVolunteerCounts]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void load(), search ? 250 : 0);
@@ -223,6 +250,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       if (!response.ok) throw new Error(body.message || "Could not update request status.");
       toast.success(`Request marked ${statusLabels[next as AdminDonationRequestStatus].toLowerCase()}.`);
       await load();
+      await loadVolunteerCounts();
       if (details?.id === request.id) setDetails(body as AdminDonationRequestRecord);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Could not update request status.");
@@ -269,8 +297,8 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
           <p className="mt-1.5 text-sm text-slate-500">Review requests, follow their progress, and take permitted actions.</p>
         </div>
         <div className="flex gap-2">
-          <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500"><strong className="text-slate-800">{requestCounts.pending}</strong> pending on page</span>
-          <span className="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 sm:block"><strong className="text-slate-800">{requestCounts.active}</strong> in progress</span>
+          <span className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500"><strong className="text-slate-800">{volunteer ? volunteerCounts?.pending ?? "—" : requestCounts.pending}</strong> {volunteer ? "pending" : "pending on page"}</span>
+          <span className="hidden rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-500 sm:block"><strong className="text-slate-800">{volunteer ? volunteerCounts?.inProgress ?? "—" : requestCounts.active}</strong> in progress</span>
         </div>
       </div>
 
@@ -307,7 +335,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
                     <td className="truncate px-3 py-3 sm:px-4"><p className="truncate font-semibold text-slate-800">{request.recipientName}</p><p className="mt-0.5 truncate text-[10px] text-slate-500 sm:text-[11px]">{[request.recipientUpazila, request.recipientDistrict].filter(Boolean).join(", ")} · {formatDate(request.donationDate)} · {request.donationTime}</p><p className="mt-0.5 truncate text-[10px] text-slate-400">#{request.id.slice(-8)} · by {request.requesterName}</p></td>
                     <td className="px-2 py-3 sm:px-4"><span className="rounded-lg bg-[#FEF2F2] px-2 py-1 text-[11px] font-bold text-[#B91C1C] sm:px-2.5 sm:text-xs">{request.bloodGroup}</span></td>
                     <td className="px-2 py-3 sm:px-4"><span className={`rounded-full px-2 py-1 text-[9px] font-semibold ring-1 ring-inset sm:px-2.5 sm:text-[10px] ${statusClass(request.status)}`}>{statusLabels[request.status]}</span></td>
-                    <td className="px-2 py-3 sm:px-4"><button type="button" title="View details and actions" onClick={() => void openDetails(request)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"><Eye className="h-4 w-4" /></button></td>
+                    <td className="px-2 py-3 sm:px-4"><button type="button" title="View details and actions" aria-label={`View details for ${request.recipientName}`} onClick={() => void openDetails(request)} className="grid h-8 w-8 place-items-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900"><Eye className="h-4 w-4" /></button></td>
                   </motion.tr>
                 )) : <tr><td colSpan={4} className="px-4 py-14 text-center"><ClipboardList className="mx-auto mb-2 h-6 w-6 text-slate-300" /><p className="text-sm font-semibold text-slate-700">No donation requests found</p><p className="mt-1 text-xs text-slate-500">Try changing your search or filters.</p></td></tr>}
             </tbody>

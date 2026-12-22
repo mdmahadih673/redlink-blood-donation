@@ -1,9 +1,9 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   Activity,
@@ -19,9 +19,22 @@ import {
   Users,
   ClipboardList,
   UserRound,
+  Loader2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { toast } from "sonner";
+
+const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+
+interface AdminNotification {
+  id: string;
+  type: "donation_request" | "payment";
+  title: string;
+  message: string;
+  href: string;
+  readAt: string | null;
+  createdAt: string;
+}
 
 const nav = [
   { href: "/admin/dashboard", label: "Overview", icon: LayoutDashboard },
@@ -52,18 +65,127 @@ export default function AdminLayoutClient({
   children: ReactNode;
 }) {
   const path = usePathname();
+  const router = useRouter();
   const reduceMotion = useReducedMotion();
   const { data: session } = authClient.useSession();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<AdminNotification[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(true);
+  const [notificationsError, setNotificationsError] = useState<string | null>(null);
+  const [notificationRefresh, setNotificationRefresh] = useState(0);
+  const [markingAllRead, setMarkingAllRead] = useState(false);
   const [isSigningOut, setIsSigningOut] = useState(false);
   const activeLabel =
     titles[path.split("/").filter(Boolean).at(-1) || "dashboard"] || "Overview";
   const transition = reduceMotion
     ? { duration: 0 }
     : { duration: 0.22, ease: [0.22, 1, 0.36, 1] as const };
+  const adminUserId = session?.user?.id;
+
+  useEffect(() => {
+    if (!adminUserId) return;
+    const controller = new AbortController();
+    const load = async (showLoading: boolean) => {
+      if (showLoading) setNotificationsLoading(true);
+      setNotificationsError(null);
+      try {
+        const response = await fetch(`${api}/api/v1/admin/notifications?limit=8`, {
+          credentials: "include",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        const body = (await response.json()) as {
+          notifications?: AdminNotification[];
+          unreadCount?: number;
+          message?: string;
+        };
+        if (!response.ok) {
+          throw new Error(body.message || "Could not load notifications.");
+        }
+        setNotifications(body.notifications ?? []);
+        setUnreadCount(body.unreadCount ?? 0);
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          setNotificationsError(
+            error instanceof Error ? error.message : "Could not load notifications.",
+          );
+        }
+      } finally {
+        if (showLoading && !controller.signal.aborted) {
+          setNotificationsLoading(false);
+        }
+      }
+    };
+    void load(true);
+    const interval = window.setInterval(() => void load(false), 30_000);
+    return () => {
+      controller.abort();
+      window.clearInterval(interval);
+    };
+  }, [adminUserId, notificationRefresh, notificationsOpen]);
+
+  const markAllNotificationsRead = async () => {
+    setMarkingAllRead(true);
+    setNotificationsError(null);
+    try {
+      const response = await fetch(`${api}/api/v1/admin/notifications/read-all`, {
+        method: "PATCH",
+        credentials: "include",
+      });
+      const body = (await response.json()) as { message?: string };
+      if (!response.ok) {
+        throw new Error(body.message || "Could not mark notifications as read.");
+      }
+      const now = new Date().toISOString();
+      setNotifications((current) =>
+        current.map((item) => ({ ...item, readAt: item.readAt ?? now })),
+      );
+      setUnreadCount(0);
+    } catch (error) {
+      setNotificationsError(
+        error instanceof Error
+          ? error.message
+          : "Could not mark notifications as read.",
+      );
+    } finally {
+      setMarkingAllRead(false);
+    }
+  };
+
+  const openAdminNotification = async (notification: AdminNotification) => {
+    try {
+      if (!notification.readAt) {
+        const response = await fetch(
+          `${api}/api/v1/admin/notifications/${notification.id}/read`,
+          { method: "PATCH", credentials: "include" },
+        );
+        if (!response.ok) {
+          const body = (await response.json()) as { message?: string };
+          throw new Error(body.message || "Could not mark notification as read.");
+        }
+        setNotifications((current) =>
+          current.map((item) =>
+            item.id === notification.id
+              ? { ...item, readAt: new Date().toISOString() }
+              : item,
+          ),
+        );
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+      setNotificationsOpen(false);
+      router.push(notification.href);
+    } catch (error) {
+      setNotificationsError(
+        error instanceof Error
+          ? error.message
+          : "Could not open this notification.",
+      );
+    }
+  };
   const links = (items: typeof nav, compact: boolean) =>
     items.map(({ href, label, icon: Icon }) => {
       const active =
@@ -229,11 +351,16 @@ export default function AdminLayoutClient({
             <div className="relative">
               <button
                 aria-label="Notifications"
+                aria-expanded={notificationsOpen}
                 onClick={() => setNotificationsOpen((v) => !v)}
                 className="relative grid h-9 w-9 place-items-center rounded-xl text-slate-500 hover:bg-slate-100"
               >
                 <Bell className="h-[18px] w-[18px]" />
-                <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-[#DC2626] ring-2 ring-white" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-1 -top-1 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-[#DC2626] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">
+                    {unreadCount > 99 ? "99+" : unreadCount}
+                  </span>
+                )}
               </button>
               <AnimatePresence>
                 {notificationsOpen && (
@@ -241,12 +368,83 @@ export default function AdminLayoutClient({
                     initial={{ opacity: 0, y: -5 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
-                    className="absolute right-0 top-11 w-64 rounded-xl border border-slate-200 bg-white p-4 text-sm shadow-xl"
+                    transition={transition}
+                    className="absolute right-0 top-11 z-50 w-[min(22rem,calc(100vw-2rem))] overflow-hidden rounded-xl border border-slate-200 bg-white text-sm shadow-xl"
                   >
-                    <p className="font-semibold">Notifications</p>
-                    <p className="mt-2 text-xs leading-5 text-slate-500">
-                      You’re all caught up.
-                    </p>
+                    <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+                      <div>
+                        <p className="font-semibold">Notifications</p>
+                        <p className="mt-0.5 text-xs text-slate-500">
+                          {unreadCount} unread
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        disabled={unreadCount === 0 || markingAllRead}
+                        onClick={() => void markAllNotificationsRead()}
+                        className="rounded-md px-2 py-1 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {markingAllRead ? "Marking…" : "Mark all read"}
+                      </button>
+                    </div>
+                    <div className="max-h-[min(26rem,70vh)] overflow-y-auto p-2">
+                      {notificationsLoading ? (
+                        <div
+                          role="status"
+                          className="flex min-h-24 items-center justify-center gap-2 text-xs text-slate-500"
+                        >
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          Loading notifications…
+                        </div>
+                      ) : notificationsError ? (
+                        <div className="p-3 text-xs text-rose-700" role="alert">
+                          <p>{notificationsError}</p>
+                          <button
+                            type="button"
+                            onClick={() => setNotificationRefresh((value) => value + 1)}
+                            className="mt-2 font-semibold underline"
+                          >
+                            Try again
+                          </button>
+                        </div>
+                      ) : notifications.length === 0 ? (
+                        <p className="px-3 py-8 text-center text-xs text-slate-500">
+                          You’re all caught up.
+                        </p>
+                      ) : (
+                        <div className="space-y-1">
+                          {notifications.map((notification) => (
+                            <button
+                              type="button"
+                              key={notification.id}
+                              onClick={() => void openAdminNotification(notification)}
+                              className={`block w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[#FEF2F2] ${notification.readAt ? "text-slate-600" : "bg-slate-50 text-slate-900"}`}
+                            >
+                              <span className="flex items-start gap-2">
+                                <span
+                                  className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${notification.readAt ? "bg-transparent" : "bg-[#DC2626]"}`}
+                                  aria-hidden="true"
+                                />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block text-xs font-semibold">
+                                    {notification.title}
+                                  </span>
+                                  <span className="mt-1 block text-xs leading-5 text-slate-500">
+                                    {notification.message}
+                                  </span>
+                                  <time
+                                    dateTime={notification.createdAt}
+                                    className="mt-1 block text-[10px] text-slate-400"
+                                  >
+                                    {new Date(notification.createdAt).toLocaleString()}
+                                  </time>
+                                </span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>

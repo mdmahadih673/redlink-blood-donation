@@ -1,24 +1,32 @@
-import { Suspense, type ReactNode } from "react";
-import { requireRoles } from "@/lib/route-access";
+import { Suspense } from "react";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import type { ReactNode } from "react";
+import DonorDashboardLayout from "@/components/dashboard/DonorDashboardLayout";
+import { auth } from "@/lib/auth";
 
-export default function ProfileLayout({ children }: { children: ReactNode }) {
+export default async function ProfileLayout({ children }: { children: ReactNode }) {
   return (
-    <Suspense fallback={<RouteLoading />}>
+    <Suspense fallback={children}>
       <ProfileAccessGate>{children}</ProfileAccessGate>
     </Suspense>
   );
 }
 
 async function ProfileAccessGate({ children }: { children: ReactNode }) {
-  await requireRoles(["donor", "volunteer", "admin"], "/");
+  const session = await auth.api.getSession({ headers: await headers() });
+
+  if (session?.user.role === "admin") {
+    redirect("/admin/profile");
+  }
+
+  if (session?.user.role === "volunteer") {
+    return <DonorDashboardLayout role="volunteer">{children}</DonorDashboardLayout>;
+  }
+
+  if (session?.user.role === "donor") {
+    return <DonorDashboardLayout>{children}</DonorDashboardLayout>;
+  }
 
   return children;
-}
-
-function RouteLoading() {
-  return (
-    <main className="grid min-h-screen place-items-center bg-[#F7F8FA] px-4 text-sm text-slate-500">
-      Checking your account…
-    </main>
-  );
 }

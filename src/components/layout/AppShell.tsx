@@ -13,9 +13,10 @@ function AppShellContent({ children }: { children: ReactNode }) {
   const isHome = pathname === "/";
   const isAdmin = pathname.startsWith("/admin");
   const isDashboard = pathname.startsWith("/dashboard");
+  const isProfile = pathname === "/profile";
 
   // The home hero owns its animated navbar; admin pages have their own workspace bar.
-  if (isHome || isAdmin || isDashboard) return children;
+  if (isHome || isAdmin || isDashboard || isProfile) return children;
 
   return (
     <>

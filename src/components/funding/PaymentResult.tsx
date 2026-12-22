@@ -53,13 +53,11 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
       }
     }
     if (sessionId) void verify();
-    else {
-      setLoading(false);
-      setError("Missing checkout session ID.");
-    }
     return () => { controller.abort(); if (timer) clearTimeout(timer); };
   }, [sessionId, attempt]);
 
+  const displayedError = error || (!sessionId ? "Missing checkout session ID." : null);
+  const displayedLoading = loading && Boolean(sessionId);
   const succeeded = payment?.status === "succeeded";
   const pending = payment?.status === "pending" || payment?.status === "processing";
   const Icon = succeeded ? CheckCircle2 : pending ? Clock3 : CircleAlert;
@@ -67,16 +65,16 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
   return (
     <main className="mx-auto max-w-xl px-4 py-10 sm:py-16">
       <section className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-2 rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-sm duration-500 sm:p-8" aria-live="polite">
-        {loading && !payment ? (
+        {displayedLoading && !payment ? (
           <div className="flex items-center gap-3 text-slate-600"><LoaderCircle className="animate-spin motion-reduce:animate-none" size={20} /> Verifying payment…</div>
         ) : (
           <>
             <Icon size={40} className={succeeded ? "text-emerald-600" : pending ? "text-amber-600" : "text-red-600"} />
             <h1 className="mt-4 text-2xl font-bold tracking-tight">
-              {error ? "Payment unavailable" : succeeded ? "Payment successful" : pending ? "Payment pending" : payment?.status === "refunded" ? "Payment refunded" : "Payment not completed"}
+              {displayedError ? "Payment unavailable" : succeeded ? "Payment successful" : pending ? "Payment pending" : payment?.status === "refunded" ? "Payment refunded" : "Payment not completed"}
             </h1>
             <p className="mt-2 text-sm text-slate-600">
-              {error || (succeeded ? "Thank you for supporting RedLink." : pending ? "Stripe is still confirming your payment. This page will check again shortly." : "Your payment has not been confirmed.")}
+              {displayedError || (succeeded ? "Thank you for supporting RedLink." : pending ? "Stripe is still confirming your payment. This page will check again shortly." : "Your payment has not been confirmed.")}
             </p>
             {payment && (
               <dl className="mt-6 space-y-3 rounded-xl bg-slate-50 p-4 text-sm">
@@ -92,7 +90,7 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
                 ))}
               </dl>
             )}
-            {(pending || error) && sessionId && (
+            {(pending || displayedError) && sessionId && (
               <button onClick={() => setAttempt((value) => value + 1)} className="mt-4 text-sm font-semibold text-red-700 underline">Check again</button>
             )}
           </>

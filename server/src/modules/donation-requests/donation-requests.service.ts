@@ -1,6 +1,7 @@
 import { ObjectId, type Filter, type WithId } from "mongodb";
 import db from "../../config/db.js";
 import type { User } from "../users/users.model.js";
+import { notifyAdminsOfDonationRequest } from "../admin/admin-notifications.service.js";
 import {
   isValidDonationRequestTransition,
   type CreateDonationRequestInput,
@@ -116,6 +117,16 @@ export async function createDonationRequest(
     updatedAt: now,
   };
   const result = await donationRequestsCollection.insertOne(document);
+  try {
+    await notifyAdminsOfDonationRequest({
+      requestId: result.insertedId.toString(),
+      recipientName: document.recipientName,
+      bloodGroup: document.bloodGroup,
+      createdAt: now,
+    });
+  } catch (error) {
+    console.error("Failed to notify Admins about a new donation request:", error);
+  }
   return toResponse({ ...document, _id: result.insertedId });
 }
 

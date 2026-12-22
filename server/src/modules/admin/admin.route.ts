@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAdmin, requireAuth } from "../../middleware/auth.middleware.js";
 import adminController from "./admin.controller.js";
+import adminNotificationsController from "./admin-notifications.controller.js";
 
 export const adminRouter = Router();
 
@@ -71,4 +72,35 @@ adminRouter.patch(
   requireAuth,
   requireAdmin,
   adminController.updateUserRole,
+);
+
+adminRouter.get(
+  "/notifications",
+  requireAuth,
+  requireAdmin,
+  adminNotificationsController.list,
+);
+adminRouter.patch(
+  "/notifications/read-all",
+  requireAuth,
+  requireAdmin,
+  adminNotificationsController.markAllRead,
+);
+adminRouter.patch(
+  "/notifications/:id/read",
+  requireAuth,
+  requireAdmin,
+  adminNotificationsController.markRead,
+);
+adminRouter.get(
+  "/notification-settings",
+  requireAuth,
+  requireAdmin,
+  adminNotificationsController.getSettings,
+);
+adminRouter.patch(
+  "/notification-settings",
+  requireAuth,
+  requireAdmin,
+  adminNotificationsController.updateSettings,
 );

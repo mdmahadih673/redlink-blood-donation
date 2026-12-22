@@ -5,6 +5,7 @@ import { payments, type PaymentDocument } from "./payments.model.js";
 import { FundingError } from "../fundings/fundings.service.js";
 import { ensureIndexes, duplicateKey } from "./payments.service.js";
 import { getStripe } from "./stripe.js";
+import { notifyAdminsOfPaymentActivity } from "../admin/admin-notifications.service.js";
 
 async function findPayment(metadata: Stripe.Metadata | null) {
   if (metadata?.redlinkFunding !== "v1") return null;
@@ -39,10 +40,20 @@ async function confirmPayment(payment: PaymentDocument, intentId: string, date: 
   if (!funding || !funding.userId.equals(payment.userId) || funding.amount !== payment.amount || funding.currency !== payment.currency) {
     throw new FundingError(409, "Funding record does not match the payment.");
   }
-  await payments.updateOne(
+  const result = await payments.updateOne(
     { _id: payment._id, status: { $ne: "refunded" } },
     { $set: { status: "succeeded", fundingId: funding._id, providerPaymentIntentId: intentId, updatedAt: new Date() } },
   );
+  if (result.modifiedCount > 0) {
+    await notifyAdminsOfPaymentActivity({
+      paymentId: payment._id.toString(),
+      userName: payment.userName,
+      amount: payment.amount,
+      currency: payment.currency,
+      status: "succeeded",
+      createdAt: date,
+    });
+  }
 }
 
 // Called only with a signed webhook session or a session retrieved from Stripe.
@@ -57,10 +68,20 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, dat
     throw new FundingError(400, "Stripe checkout does not match the funding request.");
   }
   if (failed) {
-    await payments.updateOne(
+    const result = await payments.updateOne(
       { _id: payment._id, status: { $nin: ["succeeded", "refunded"] } },
       { $set: { status: "failed", updatedAt: new Date() } },
     );
+    if (result.modifiedCount > 0) {
+      await notifyAdminsOfPaymentActivity({
+        paymentId: payment._id.toString(),
+        userName: payment.userName,
+        amount: payment.amount,
+        currency: payment.currency,
+        status: "failed",
+        createdAt: date,
+      });
+    }
   } else if (session.payment_status === "paid" && session.status === "complete" && intentId) {
     await confirmPayment(payment, intentId, date);
   } else {
@@ -102,8 +123,18 @@ export async function processFundingWebhook(raw: Buffer, signature: string) {
     return;
   }
   const status = event.type === "payment_intent.payment_failed" ? "failed" : event.type === "payment_intent.canceled" ? "canceled" : "processing";
-  await payments.updateOne(
+  const result = await payments.updateOne(
     { _id: payment._id, status: { $nin: status === "processing" ? ["succeeded", "refunded", "failed", "canceled"] : ["succeeded", "refunded"] } },
     { $set: { status, providerPaymentIntentId: intent.id, updatedAt: new Date() } },
   );
+  if (result.modifiedCount > 0 && (status === "failed" || status === "canceled")) {
+    await notifyAdminsOfPaymentActivity({
+      paymentId: payment._id.toString(),
+      userName: payment.userName,
+      amount: payment.amount,
+      currency: payment.currency,
+      status,
+      createdAt: new Date(event.created * 1000),
+    });
+  }
 }

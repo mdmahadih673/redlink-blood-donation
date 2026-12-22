@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { HeroSection } from "@/components/home/HeroSection";
+import { HomeSections } from "@/components/home/HomeSections";
 import { Navbar } from "@/components/layout/Navbar";
 
 export function HomeHeroExperience() {
@@ -18,6 +19,7 @@ export function HomeHeroExperience() {
       <Navbar visible={navVisible} />
       <main className="flex-1">
         <HeroSection onReveal={handleReveal} />
+        <HomeSections />
       </main>
     </div>
   );

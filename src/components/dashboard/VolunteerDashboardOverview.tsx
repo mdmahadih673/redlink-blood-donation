@@ -39,7 +39,7 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
     setError(null);
     try {
       const queries = [
-        "page=1&limit=4",
+        "page=1&limit=5",
         "page=1&limit=1&status=pending",
         "page=1&limit=1&status=inprogress",
         "page=1&limit=1&status=done",

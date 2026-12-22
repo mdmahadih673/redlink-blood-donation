@@ -134,7 +134,7 @@ export default function DonorsDirectory() {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError(null);
-      const query = new URLSearchParams({ page: String(page), limit: "12" });
+      const query = new URLSearchParams({ page: String(page), limit: "5" });
       if (search.trim()) query.set("search", search.trim());
       if (bloodGroup) query.set("bloodGroup", bloodGroup);
       if (district) query.set("district", district);

@@ -75,7 +75,7 @@ export default function UserManagementPage() {
     try {
       const params = new URLSearchParams({
         page: String(page),
-        limit: "10",
+        limit: "5",
       });
 
       if (query.trim()) {

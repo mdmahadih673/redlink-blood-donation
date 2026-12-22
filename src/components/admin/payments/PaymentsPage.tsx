@@ -27,14 +27,13 @@ export default function PaymentsPage() {
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const requestedPage = Number(searchParams.get("page"));
-  const requestedLimit = Number(searchParams.get("limit"));
   const initialSearch = searchParams.get("q") ?? "";
   const [search, setSearch] = useState(isEmailSearch(initialSearch) ? "" : initialSearch);
   const searchRef = useRef(search);
   useEffect(() => { searchRef.current = search; }, [search]);
   const [status, setStatus] = useState(searchParams.get("status") ?? "");
   const [page, setPage] = useState(Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1);
-  const [limit, setLimit] = useState([10, 20, 50].includes(requestedLimit) ? requestedLimit : 10);
+  const limit = 5;
   const [data, setData] = useState<AdminPaymentsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -49,12 +48,11 @@ export default function PaymentsPage() {
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams(queryString);
       const nextPage = Number(params.get("page"));
-      const nextLimit = Number(params.get("limit"));
       const nextSearch = params.get("q") ?? "";
       if (!isEmailSearch(searchRef.current) || (nextSearch && !isEmailSearch(nextSearch))) setSearch(isEmailSearch(nextSearch) ? "" : nextSearch);
       setStatus(params.get("status") ?? "");
       setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
-      setLimit([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+      params.delete("limit");
     }, 0);
     return () => window.clearTimeout(timer);
   }, [queryString]);
@@ -68,8 +66,7 @@ export default function PaymentsPage() {
       else params.delete("status");
       if (page > 1) params.set("page", String(page));
       else params.delete("page");
-      if (limit !== 10) params.set("limit", String(limit));
-      else params.delete("limit");
+      params.delete("limit");
       const next = params.toString();
       if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
     }, search ? 300 : 0);
@@ -259,19 +256,7 @@ export default function PaymentsPage() {
             {Math.max(1, data?.pagination.totalPages ?? 0)}
           </span>
           <div className="flex items-center gap-2">
-            <select
-              aria-label="Page size"
-              value={limit}
-              onChange={(e) => {
-                setLimit(Number(e.target.value));
-                setPage(1);
-              }}
-              className="rounded border border-slate-200 p-1"
-            >
-              {[10, 20, 50].map((n) => (
-                <option key={n}>{n}</option>
-              ))}
-            </select>
+            <span className="text-xs text-slate-500">5 per page</span>
             <button
               disabled={page <= 1 || loading}
               onClick={() => setPage(page - 1)}

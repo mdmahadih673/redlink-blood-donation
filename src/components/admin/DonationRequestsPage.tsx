@@ -72,14 +72,13 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const initialPage = Number(searchParams.get("page"));
-  const initialLimit = Number(searchParams.get("limit"));
   const endpoint = `${api}/api/v1/${volunteer ? "" : "admin/"}donation-requests`;
   const [data, setData] = useState<AdminDonationRequestsResponse | null>(null);
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [status, setStatus] = useState(searchParams.get("status") ?? "");
   const [bloodGroup, setBloodGroup] = useState(searchParams.get("bloodGroup") ?? "");
   const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
-  const [pageSize, setPageSize] = useState([10, 20, 50].includes(initialLimit) ? initialLimit : 10);
+  const pageSize = 5;
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -95,14 +94,13 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   useEffect(() => {
     const params = new URLSearchParams(queryString);
     const nextPage = Number(params.get("page"));
-    const nextLimit = Number(params.get("limit"));
     // Restore controls from shared URLs and browser history.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setSearch(params.get("q") ?? "");
     setStatus(params.get("status") ?? "");
     setBloodGroup(params.get("bloodGroup") ?? "");
     setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
-    setPageSize([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+    params.delete("limit");
   }, [queryString]);
 
   useEffect(() => {
@@ -116,8 +114,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       else params.delete("bloodGroup");
       if (page > 1) params.set("page", String(page));
       else params.delete("page");
-      if (pageSize !== 10) params.set("limit", String(pageSize));
-      else params.delete("limit");
+      params.delete("limit");
       const next = params.toString();
       if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
     }, search ? 300 : 0);
@@ -318,7 +315,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-4 py-3">
           <p className="text-xs text-slate-500">{data?.pagination.total ?? 0} total · page {page} of {totalPages}</p>
-          <div className="flex items-center gap-2"><label className="text-[11px] text-slate-500">Rows <select value={pageSize} onChange={(event) => { setPageSize(Number(event.target.value)); setPage(1); }} className="ml-1 h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label><button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Previous</button><span className="grid h-8 min-w-8 place-items-center rounded-lg bg-[#FEF2F2] px-2 text-xs font-bold text-[#B91C1C]">{page}</span><button disabled={loading || page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Next</button></div>
+          <div className="flex items-center gap-2"><span className="text-[11px] text-slate-500">5 per page</span><button disabled={page <= 1 || loading} onClick={() => setPage((value) => value - 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Previous</button><span className="grid h-8 min-w-8 place-items-center rounded-lg bg-[#FEF2F2] px-2 text-xs font-bold text-[#B91C1C]">{page}</span><button disabled={loading || page >= totalPages} onClick={() => setPage((value) => value + 1)} className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold disabled:opacity-40">Next</button></div>
         </div>
       </div>
 

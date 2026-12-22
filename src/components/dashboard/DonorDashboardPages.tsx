@@ -168,7 +168,7 @@ export function MyDonationRequestsPage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
-    const params = new URLSearchParams({ page: String(page), limit: "10" });
+    const params = new URLSearchParams({ page: String(page), limit: "5" });
     if (status) params.set("status", status);
     if (search.trim()) params.set("search", search.trim());
     try {
@@ -268,7 +268,7 @@ export function MyDonationsPage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/my-donations?page=${page}&limit=10`, { credentials: "include", cache: "no-store", signal });
+      const response = await fetch(`${api}/api/v1/donation-requests/my-donations?page=${page}&limit=5`, { credentials: "include", cache: "no-store", signal });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load donations.");
       if (!signal?.aborted) setData(body as DonationResponse);

@@ -33,7 +33,6 @@ export default function AdminUsersPage() {
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const initialPage = Number(searchParams.get("page"));
-  const initialLimit = Number(searchParams.get("limit"));
   const [data, setData] = useState<AdminUsersResponse | null>(null);
   const initialSearch = searchParams.get("q") ?? "";
   const [search, setSearch] = useState(isEmailSearch(initialSearch) ? "" : initialSearch);
@@ -42,7 +41,7 @@ export default function AdminUsersPage() {
   const [status, setStatus] = useState(searchParams.get("status") ?? "");
   const [role, setRole] = useState(searchParams.get("role") ?? "");
   const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
-  const [pageSize, setPageSize] = useState([10, 20, 50].includes(initialLimit) ? initialLimit : 10);
+  const pageSize = 5;
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -61,13 +60,12 @@ export default function AdminUsersPage() {
     const timer = window.setTimeout(() => {
       const params = new URLSearchParams(queryString);
       const nextPage = Number(params.get("page"));
-      const nextLimit = Number(params.get("limit"));
       const nextSearch = params.get("q") ?? "";
       if (!isEmailSearch(searchRef.current) || (nextSearch && !isEmailSearch(nextSearch))) setSearch(isEmailSearch(nextSearch) ? "" : nextSearch);
       setStatus(params.get("status") ?? "");
       setRole(params.get("role") ?? "");
       setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
-      setPageSize([10, 20, 50].includes(nextLimit) ? nextLimit : 10);
+      params.delete("limit");
     }, 0);
     return () => window.clearTimeout(timer);
   }, [queryString]);
@@ -83,8 +81,7 @@ export default function AdminUsersPage() {
       else params.delete("role");
       if (page > 1) params.set("page", String(page));
       else params.delete("page");
-      if (pageSize !== 10) params.set("limit", String(pageSize));
-      else params.delete("limit");
+      params.delete("limit");
       const next = params.toString();
       if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
     }, search ? 300 : 0);
@@ -385,21 +382,7 @@ export default function AdminUsersPage() {
             {Math.max(1, data?.pagination.totalPages ?? 0)}
           </p>
           <div className="flex items-center gap-2">
-            <label className="text-[11px] text-slate-500">
-              Rows{" "}
-              <select
-                value={pageSize}
-                onChange={(e) => {
-                  setPageSize(Number(e.target.value));
-                  setPage(1);
-                }}
-                className="ml-1 h-8 rounded-md border border-slate-200 bg-white px-2 text-xs"
-              >
-                <option value={10}>10</option>
-                <option value={20}>20</option>
-                <option value={50}>50</option>
-              </select>
-            </label>
+            <span className="text-[11px] text-slate-500">5 per page</span>
             <button
               disabled={page <= 1 || loading}
               onClick={() => setPage((p) => p - 1)}

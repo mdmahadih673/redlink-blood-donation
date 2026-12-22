@@ -56,7 +56,7 @@ export default function PublicDonationRequests() {
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError(null);
-      const query = new URLSearchParams({ page: String(page), limit: "10" });
+      const query = new URLSearchParams({ page: String(page), limit: "5" });
       if (search.trim()) query.set("search", search.trim());
       if (bloodGroup) query.set("bloodGroup", bloodGroup);
       try {

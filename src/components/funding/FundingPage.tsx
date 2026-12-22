@@ -74,7 +74,7 @@ export default function FundingPage({
       setError(null);
       try {
         const response = await fetch(
-          `${api}/api/v1/fundings?page=${page}&limit=10${mine ? "&mine=true" : ""}`,
+          `${api}/api/v1/fundings?page=${page}&limit=5${mine ? "&mine=true" : ""}`,
           {
             credentials: "include",
             cache: "no-store",

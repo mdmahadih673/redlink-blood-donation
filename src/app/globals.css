@@ -138,3 +138,41 @@
     transform: none !important;
   }
 }
+
+/* Keep native buttons consistent across the app. */
+button:enabled {
+  transition-property:
+    translate,
+    scale,
+    color,
+    background-color,
+    border-color,
+    box-shadow,
+    opacity;
+  transition-duration: 180ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  button:enabled:not([aria-disabled="true"]):hover {
+    translate: 0 -1px;
+  }
+}
+
+button:enabled:not([aria-disabled="true"]):active {
+  translate: 0 0;
+  scale: 0.98;
+  transition-duration: 90ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:enabled {
+    transition-duration: 0.01ms !important;
+  }
+
+  button:enabled:not([aria-disabled="true"]):hover,
+  button:enabled:not([aria-disabled="true"]):active {
+    translate: none;
+    scale: none;
+  }
+}

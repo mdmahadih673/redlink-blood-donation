@@ -17,6 +17,10 @@ import {
   isValidDonationRequestTransition,
   type AdminDonationRequestStatus,
 } from "./admin.model.js";
+import {
+  notifyUserOfDonationRequestStatus,
+  notifyVolunteersOfRequest,
+} from "./admin-notifications.service.js";
 
 const donationRequestsCollection = db.collection("donation_requests");
 const fundingsCollection = db.collection("fundings");
@@ -216,6 +220,24 @@ export const updateAdminDonationRequestStatus = async (
       "Donation request status changed before this update could be applied",
       409,
     );
+  try {
+    await notifyUserOfDonationRequestStatus({
+      recipientId: String(current.requesterId),
+      requestId: id,
+      status: nextStatus,
+      updatedAt: updated.updatedAt,
+    });
+    await notifyVolunteersOfRequest({
+      requestId: id,
+      title: "Donation request updated",
+      message: `${current.recipientName}'s request is now ${nextStatus === "inprogress" ? "in progress" : nextStatus}.`,
+      href: "/dashboard/all-blood-donation-request",
+      eventKey: `volunteer-request-status:${id}:${nextStatus}:${updated.updatedAt.getTime()}`,
+      createdAt: updated.updatedAt,
+    });
+  } catch (error) {
+    console.error("Failed to notify users about an Admin request update:", error);
+  }
   return toAdminDonationRequest(updated);
 };
 

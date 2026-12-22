@@ -1,7 +1,12 @@
 import { ObjectId, type Filter, type WithId } from "mongodb";
 import db from "../../config/db.js";
 import type { User } from "../users/users.model.js";
-import { notifyAdminsOfDonationRequest } from "../admin/admin-notifications.service.js";
+import {
+  notifyAdminsOfDonationRequest,
+  notifyDonorOfDonationConfirmation,
+  notifyUserOfDonationRequestStatus,
+  notifyVolunteersOfRequest,
+} from "../admin/admin-notifications.service.js";
 import {
   isValidDonationRequestTransition,
   type CreateDonationRequestInput,
@@ -126,6 +131,18 @@ export async function createDonationRequest(
     });
   } catch (error) {
     console.error("Failed to notify Admins about a new donation request:", error);
+  }
+  try {
+    await notifyVolunteersOfRequest({
+      requestId: result.insertedId.toString(),
+      title: "New donation request",
+      message: `${document.recipientName} needs ${document.bloodGroup} blood.`,
+      href: "/dashboard/all-blood-donation-request",
+      eventKey: `volunteer-request-created:${result.insertedId.toString()}`,
+      createdAt: now,
+    });
+  } catch (error) {
+    console.error("Failed to notify Volunteers about a new donation request:", error);
   }
   return toResponse({ ...document, _id: result.insertedId });
 }
@@ -358,6 +375,26 @@ export async function confirmDonation(
       "This request is no longer pending",
       400,
     );
+  try {
+    await notifyDonorOfDonationConfirmation({
+      recipientId: String(current.requesterId),
+      requestId: id,
+      donorName: donor.name,
+      recipientName: current.recipientName,
+      createdAt: updated.updatedAt,
+    });
+    await notifyVolunteersOfRequest({
+      requestId: id,
+      title: "Donation request in progress",
+      message: `${current.recipientName}'s request has a confirmed donor.`,
+      href: "/dashboard/all-blood-donation-request",
+      eventKey: `volunteer-request-status:${id}:inprogress:${updated.updatedAt.getTime()}`,
+      createdAt: updated.updatedAt,
+      excludeUserId: donor.id,
+    });
+  } catch (error) {
+    console.error("Failed to notify users about a donation confirmation:", error);
+  }
   return toResponse(updated);
 }
 
@@ -412,5 +449,26 @@ export async function updateDonationRequestStatus(
       "Donation request status changed before this update could be applied",
       409,
     );
+  try {
+    if (String(current.requesterId) !== currentUser.id) {
+      await notifyUserOfDonationRequestStatus({
+        recipientId: String(current.requesterId),
+        requestId: id,
+        status,
+        updatedAt: updated.updatedAt,
+      });
+    }
+    await notifyVolunteersOfRequest({
+      requestId: id,
+      title: "Donation request updated",
+      message: `${current.recipientName}'s request is now ${status === "inprogress" ? "in progress" : status}.`,
+      href: "/dashboard/all-blood-donation-request",
+      eventKey: `volunteer-request-status:${id}:${status}:${updated.updatedAt.getTime()}`,
+      createdAt: updated.updatedAt,
+      excludeUserId: currentUser.id,
+    });
+  } catch (error) {
+    console.error("Failed to notify users about a donation request update:", error);
+  }
   return toResponse(updated, currentUser.role !== "volunteer");
 }

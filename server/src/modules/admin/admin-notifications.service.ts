@@ -26,6 +26,10 @@ async function ensureNotificationIndexes() {
         { adminId: 1, readAt: 1, createdAt: -1 },
         { name: "admin_notifications_admin_read_created_idx" },
       ),
+      adminNotifications.createIndex(
+        { recipientId: 1, readAt: 1, createdAt: -1 },
+        { name: "user_notifications_recipient_read_created_idx" },
+      ),
       adminNotificationSettings.createIndex(
         { adminId: 1 },
         { unique: true, name: "admin_notification_settings_admin_uidx" },
@@ -98,6 +102,42 @@ export async function markAllAdminNotificationsRead(userId: string) {
   await ensureNotificationIndexes();
   const result = await adminNotifications.updateMany(
     { adminId, readAt: null },
+    { $set: { readAt: new Date() } },
+  );
+  return result.modifiedCount;
+}
+
+export async function listRecipientNotifications(userId: string, limit: number) {
+  const recipientId = toAdminId(userId);
+  if (!recipientId) throw new Error("Invalid notification recipient ID");
+  await ensureNotificationIndexes();
+  const filter = { recipientId };
+  const [items, unreadCount] = await Promise.all([
+    adminNotifications.find(filter).sort({ createdAt: -1 }).limit(limit).toArray(),
+    adminNotifications.countDocuments({ ...filter, readAt: null }),
+  ]);
+  return { notifications: items.map(toNotificationResponse), unreadCount };
+}
+
+export async function markRecipientNotificationRead(userId: string, id: string) {
+  const recipientId = toAdminId(userId);
+  if (!recipientId) throw new Error("Invalid notification recipient ID");
+  await ensureNotificationIndexes();
+  const _id = new ObjectId(id);
+  const result = await adminNotifications.updateOne(
+    { _id, recipientId, readAt: null },
+    { $set: { readAt: new Date() } },
+  );
+  if (result.matchedCount > 0) return true;
+  return Boolean(await adminNotifications.findOne({ _id, recipientId }));
+}
+
+export async function markAllRecipientNotificationsRead(userId: string) {
+  const recipientId = toAdminId(userId);
+  if (!recipientId) throw new Error("Invalid notification recipient ID");
+  await ensureNotificationIndexes();
+  const result = await adminNotifications.updateMany(
+    { recipientId, readAt: null },
     { $set: { readAt: new Date() } },
   );
   return result.modifiedCount;
@@ -239,6 +279,129 @@ export async function notifyAdminsOfPaymentActivity(input: {
     message: `${input.userName}’s ${amount} contribution ${statusLabel}.`,
     href: "/admin/payments",
     setting: "paymentActivitySummaries",
+    createdAt: input.createdAt,
+  });
+}
+
+async function createRecipientNotification(input: {
+  recipientId: ObjectId;
+  eventKey: string;
+  type: AdminNotificationType;
+  title: string;
+  message: string;
+  href: string;
+  createdAt?: Date;
+}) {
+  const notification: AdminNotificationDocument = {
+    recipientId: input.recipientId,
+    notificationKey: `${input.eventKey}:${input.recipientId.toString()}`,
+    type: input.type,
+    title: input.title,
+    message: input.message,
+    href: input.href,
+    readAt: null,
+    createdAt: input.createdAt ?? new Date(),
+  };
+  try {
+    await adminNotifications.updateOne(
+      { notificationKey: notification.notificationKey },
+      { $setOnInsert: notification },
+      { upsert: true },
+    );
+  } catch (error) {
+    if (!(error instanceof MongoServerError) || error.code !== 11000) throw error;
+  }
+}
+
+export async function notifyUserOfDonationRequestStatus(input: {
+  recipientId: string;
+  requestId: string;
+  status: string;
+  updatedAt: Date;
+}) {
+  if (!ObjectId.isValid(input.recipientId)) return;
+  const recipientId = new ObjectId(input.recipientId);
+  const recipient = await userSchema.findOne({ _id: recipientId, role: "donor", status: "active" });
+  if (!recipient) return;
+  const label = input.status === "inprogress" ? "in progress" : input.status;
+  await createRecipientNotification({
+    recipientId,
+    eventKey: `request-status:${input.requestId}:${input.status}:${input.updatedAt.getTime()}`,
+    type: "request_status",
+    title: "Your donation request was updated",
+    message: `Your request status is now ${label}.`,
+    href: "/dashboard/my-donation-requests",
+    createdAt: input.updatedAt,
+  });
+}
+
+export async function notifyDonorOfDonationConfirmation(input: {
+  recipientId: string;
+  requestId: string;
+  donorName: string;
+  recipientName: string;
+  createdAt: Date;
+}) {
+  if (!ObjectId.isValid(input.recipientId)) return;
+  const recipientId = new ObjectId(input.recipientId);
+  const recipient = await userSchema.findOne({ _id: recipientId, role: "donor", status: "active" });
+  if (!recipient) return;
+  await createRecipientNotification({
+    recipientId,
+    eventKey: `donation-confirmation:${input.requestId}`,
+    type: "donation_confirmation",
+    title: "A donor confirmed your request",
+    message: `${input.donorName} confirmed they can donate for ${input.recipientName}.`,
+    href: "/dashboard/my-donation-requests",
+    createdAt: input.createdAt,
+  });
+}
+
+export async function notifyVolunteersOfRequest(input: {
+  requestId: string;
+  title: string;
+  message: string;
+  href: string;
+  eventKey: string;
+  createdAt: Date;
+  excludeUserId?: string;
+}) {
+  await ensureNotificationIndexes();
+  const volunteers = await userSchema
+    .find({ role: "volunteer", status: "active" }, { projection: { _id: 1 } })
+    .toArray();
+  await Promise.all(volunteers
+    .filter((volunteer) => volunteer._id.toString() !== input.excludeUserId)
+    .map((volunteer) => createRecipientNotification({
+      recipientId: volunteer._id,
+      eventKey: input.eventKey,
+      type: "request_status",
+      title: input.title,
+      message: input.message,
+      href: input.href,
+      createdAt: input.createdAt,
+    })));
+}
+
+export async function notifyDonorOrVolunteerOfMessage(input: {
+  recipientId: ObjectId;
+  messageId: string;
+  conversationId: string;
+  createdAt: Date;
+}) {
+  const recipient = await userSchema.findOne({
+    _id: input.recipientId,
+    role: { $in: ["donor", "volunteer"] },
+    status: "active",
+  });
+  if (!recipient) return;
+  await createRecipientNotification({
+    recipientId: input.recipientId,
+    eventKey: `message:${input.messageId}`,
+    type: "message",
+    title: "New message",
+    message: "You received a new RedLink message.",
+    href: `/dashboard/messages?conversation=${encodeURIComponent(input.conversationId)}`,
     createdAt: input.createdAt,
   });
 }

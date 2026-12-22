@@ -10,11 +10,17 @@ export const adminNotificationSettings =
     "admin_notification_settings",
   );
 
-export type AdminNotificationType = "donation_request" | "payment";
+export type AdminNotificationType =
+  | "donation_request"
+  | "payment"
+  | "request_status"
+  | "donation_confirmation"
+  | "message";
 
 export interface AdminNotificationDocument {
   _id?: ObjectId;
-  adminId: ObjectId;
+  adminId?: ObjectId;
+  recipientId?: ObjectId;
   notificationKey: string;
   type: AdminNotificationType;
   title: string;

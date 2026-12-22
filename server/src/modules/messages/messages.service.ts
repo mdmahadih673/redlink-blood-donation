@@ -1,5 +1,6 @@
 import { ObjectId, type Filter } from "mongodb";
 import { userSchema, type User } from "../users/users.model.js";
+import { notifyDonorOrVolunteerOfMessage } from "../admin/admin-notifications.service.js";
 import {
   conversations,
   messageReports,
@@ -147,6 +148,16 @@ export async function sendMessage(userId: string, conversationId: string, text: 
   const message: MessageDocument = { _id: new ObjectId(), conversationId: conversation._id, senderId, text, createdAt: new Date() };
   await messages.insertOne(message);
   await conversations.updateOne({ _id: conversation._id }, { $set: { updatedAt: message.createdAt } });
+  try {
+    await notifyDonorOrVolunteerOfMessage({
+      recipientId,
+      messageId: message._id.toString(),
+      conversationId: conversation._id.toString(),
+      createdAt: message.createdAt,
+    });
+  } catch (error) {
+    console.error("Failed to notify the message recipient:", error);
+  }
   return { id: message._id.toString(), senderId: userId, text: message.text, createdAt: message.createdAt };
 }
 

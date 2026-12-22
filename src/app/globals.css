@@ -139,8 +139,9 @@
   }
 }
 
-/* Keep native buttons consistent across the app. */
-button:enabled {
+/* Keep native buttons and button-styled links consistent across the app. */
+button:enabled,
+a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]) {
   transition-property:
     translate,
     scale,
@@ -154,24 +155,29 @@ button:enabled {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  button:enabled:not([aria-disabled="true"]):hover {
+  button:enabled:not([aria-disabled="true"]):hover,
+  a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]):hover {
     translate: 0 -1px;
   }
 }
 
-button:enabled:not([aria-disabled="true"]):active {
+button:enabled:not([aria-disabled="true"]):active,
+a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]):active {
   translate: 0 0;
   scale: 0.98;
   transition-duration: 90ms;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  button:enabled {
+  button:enabled,
+  a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]) {
     transition-duration: 0.01ms !important;
   }
 
   button:enabled:not([aria-disabled="true"]):hover,
-  button:enabled:not([aria-disabled="true"]):active {
+  button:enabled:not([aria-disabled="true"]):active,
+  a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]):hover,
+  a[class*="inline-flex"][class*="bg-"]:not([aria-disabled="true"]):active {
     translate: none;
     scale: none;
   }

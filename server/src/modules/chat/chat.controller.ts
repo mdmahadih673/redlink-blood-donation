@@ -14,21 +14,47 @@ export const chatController = {
     }
 
     try {
-      const reply = await generateChatResponse(parsed.data.message);
-      if (!reply) {
-        res.status(502).json({
-          success: false,
-          message: "The chat service returned an empty response.",
-        });
+      const stream = await generateChatResponse(
+        parsed.data.message,
+        parsed.data.history,
+      );
+      res.status(200);
+      res.set({
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no",
+      });
+      res.flushHeaders();
+
+      let disconnected = false;
+      res.on("close", () => {
+        disconnected = !res.writableEnded;
+      });
+
+      for await (const event of stream) {
+        if (disconnected) break;
+        if (event.event_type === "step.delta" && event.delta.type === "text") {
+          res.write(`event: text\ndata: ${JSON.stringify({ text: event.delta.text })}\n\n`);
+        }
+      }
+
+      if (!disconnected && !res.writableEnded) {
+        res.write("event: done\ndata: {}\n\n");
+        res.end();
+      }
+    } catch {
+      if (res.destroyed || res.writableEnded) return;
+
+      if (res.headersSent) {
+        res.write('event: error\ndata: {"message":"Streaming response failed."}\n\n');
+        res.end();
         return;
       }
 
-      res.status(200).json({ reply });
-    } catch (error) {
-      console.error("Failed to generate chat response:", error);
       res.status(502).json({
         success: false,
-        message: "Failed to generate a chat response.",
+        message: "Failed to start chat response streaming.",
       });
     }
   },

@@ -1,7 +1,8 @@
 import { MongoClient } from "mongodb";
-import "dotenv/config";
+import { getMongoConfig } from "./env.js";
 
-const client = new MongoClient(process.env.MONGODB_URL as string);
+const mongoConfig = getMongoConfig();
+const client = new MongoClient(mongoConfig.url);
 
 export async function connectToMongoDB() {
   try {
@@ -14,6 +15,6 @@ export async function connectToMongoDB() {
   }
 }
 
-const usersSchema = client.db(process.env.MONGODB_NAME as string);
+const usersSchema = client.db(mongoConfig.name);
 
 export default usersSchema;

@@ -6,6 +6,7 @@ import { FundingError } from "../fundings/fundings.service.js";
 import { ensureIndexes, duplicateKey } from "./payments.service.js";
 import { getStripe } from "./stripe.js";
 import { notifyAdminsOfPaymentActivity } from "../admin/admin-notifications.service.js";
+import { getStripeConfig } from "../../config/env.js";
 
 async function findPayment(metadata: Stripe.Metadata | null) {
   if (metadata?.redlinkFunding !== "v1") return null;
@@ -94,7 +95,7 @@ export async function applyCheckoutSession(session: Stripe.Checkout.Session, dat
 
 export async function processFundingWebhook(raw: Buffer, signature: string) {
   const stripe = getStripe();
-  const secret = process.env.STRIPE_WEBHOOK_SECRET;
+  const secret = getStripeConfig().webhookSecret;
   if (!secret) throw new FundingError(503, "Stripe webhook is not configured.");
   let event: Stripe.Event;
   try {

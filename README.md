@@ -39,6 +39,13 @@ Optional GitHub sign-in variables:
 - `GITHUB_CLIENT_ID`
 - `GITHUB_CLIENT_SECRET`
 
+Google sign-in variables:
+
+- `GOOGLE_CLIENT_ID`
+- `GOOGLE_CLIENT_SECRET`
+
+In Google Cloud Console, use an OAuth 2.0 Web application client and add `https://redlinkclient.vercel.app/api/auth/callback/google` as an authorized redirect URI. For local development, add `http://localhost:3000/api/auth/callback/google`. Set `BETTER_AUTH_URL` to the matching app origin.
+
 Do not set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `STRIPE_SECRET_KEY`, or
 `STRIPE_WEBHOOK_SECRET` in the frontend. Those values belong only to the Express
 backend deployment.

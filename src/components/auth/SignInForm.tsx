@@ -1,12 +1,14 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { getGoogleAuthErrorMessage } from "@/lib/google-oauth.mjs";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 import {
   authAlertVariants,
   authButtonMotion,
@@ -23,6 +25,16 @@ export function SignInForm() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [demoRole, setDemoRole] = useState<"admin" | "volunteer" | "donor" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    const message = getGoogleAuthErrorMessage(window.location.search);
+    if (message) {
+      const timeout = window.setTimeout(() => setErrorMessage(message), 0);
+      toast.error(message);
+      window.history.replaceState(null, "", window.location.pathname);
+      return () => window.clearTimeout(timeout);
+    }
+  }, []);
 
   const handleDemoLogin = async (role: "admin" | "volunteer" | "donor") => {
     if (demoRole || isSubmitting) return;
@@ -258,6 +270,20 @@ export function SignInForm() {
               </motion.button>
             </motion.div>
           </form>
+
+          <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+            <span className="h-px flex-1 bg-[#E2E8F0]" />
+            <span className="text-xs font-medium uppercase tracking-wide text-[#94A3B8]">or</span>
+            <span className="h-px flex-1 bg-[#E2E8F0]" />
+          </div>
+          <GoogleSignInButton
+            page="login"
+            disabled={isSubmitting || demoRole !== null}
+            onError={(message) => {
+              setErrorMessage(message);
+              toast.error(message);
+            }}
+          />
 
           {process.env.NODE_ENV === "development" && (
             <div className="mt-6 border-t border-[#E2E8F0] pt-5">

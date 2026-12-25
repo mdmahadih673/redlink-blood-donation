@@ -42,10 +42,19 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  account: {
+    accountLinking: {
+      requireLocalEmailVerified: true,
+    },
+  },
   socialProviders: {
     github: {
       clientId: process.env.GITHUB_CLIENT_ID as string,
       clientSecret: process.env.GITHUB_CLIENT_SECRET as string,
+    },
+    google: {
+      clientId: process.env.GOOGLE_CLIENT_ID as string,
+      clientSecret: process.env.GOOGLE_CLIENT_SECRET as string,
     },
   },
   database: mongodbAdapter(db, {
@@ -81,15 +90,18 @@ export const auth = betterAuth({
       },
       bloodGroup: {
         type: "string",
-        required: true,
+        required: false,
+        defaultValue: "",
       },
       district: {
         type: "string",
-        required: true,
+        required: false,
+        defaultValue: "",
       },
       upazila: {
         type: "string",
-        required: true,
+        required: false,
+        defaultValue: "",
       },
       lastDonationDate: {
         type: "date",

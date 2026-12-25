@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ChangeEvent } from "react";
+import { useEffect, useState, type ChangeEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
+import { getGoogleAuthErrorMessage } from "@/lib/google-oauth.mjs";
 import { uploadAvatarToImageBB, validateAvatarFile } from "@/lib/image-upload";
 import { BLOOD_GROUPS, DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import {
@@ -28,6 +29,7 @@ import {
   authContainerVariants,
   authFieldVariants,
 } from "./auth-motion";
+import { GoogleSignInButton } from "./GoogleSignInButton";
 
 const signUpSchema = z
   .object({
@@ -63,6 +65,16 @@ export function SignUpForm() {
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    const message = getGoogleAuthErrorMessage(window.location.search);
+    if (message) {
+      const timeout = window.setTimeout(() => setServerError(message), 0);
+      toast.error(message);
+      window.history.replaceState(null, "", window.location.pathname);
+      return () => window.clearTimeout(timeout);
+    }
+  }, []);
 
   const {
     register,
@@ -601,6 +613,20 @@ export function SignUpForm() {
                     </motion.button>
                   </motion.div>
                 </form>
+
+                <div className="mt-5 flex items-center gap-3" aria-hidden="true">
+                  <span className="h-px flex-1 bg-[#E2E8F0]" />
+                  <span className="text-xs font-medium uppercase tracking-wide text-[#94A3B8]">or</span>
+                  <span className="h-px flex-1 bg-[#E2E8F0]" />
+                </div>
+                <GoogleSignInButton
+                  page="signup"
+                  disabled={isSubmitting}
+                  onError={(message) => {
+                    setServerError(message);
+                    toast.error(message);
+                  }}
+                />
 
                 <motion.p
                   variants={authFieldVariants}

@@ -212,6 +212,7 @@ test(
     servers.push(apiServer);
     const apiPort = await listen(apiServer);
     const api = `http://127.0.0.1:${apiPort}/api/v1`;
+    const accessTokens = new Map();
     async function signup(email) {
       const response = await fetch(`${authUrl}/api/auth/sign-up/email`, {
         method: "POST",
@@ -247,6 +248,13 @@ test(
           .map((v) => v.split("=")[0])
           .join(",")}, token present ${!!body.token}`,
       );
+      const accessResponse = await fetch(`${authUrl}/api/auth/token`, {
+        headers: { cookie },
+      });
+      const accessBody = await accessResponse.json();
+      assert.equal(accessResponse.status, 200, JSON.stringify(accessBody));
+      assert.ok(accessBody.token);
+      accessTokens.set(cookie, accessBody.token);
       return { id: body.user.id, cookie };
     }
     async function call(
@@ -256,7 +264,12 @@ test(
       return fetch(`${api}${route}`, {
         method,
         headers: {
-          ...(cookie ? { cookie } : {}),
+          ...(cookie
+            ? {
+                cookie,
+                authorization: `Bearer ${accessTokens.get(cookie)}`,
+              }
+            : {}),
           ...(body ? { "content-type": "application/json" } : {}),
           ...headers,
         },

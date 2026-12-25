@@ -1,0 +1,4 @@
+[submodule "client"]
+	path = client
+	url = https://github.com/mdmahadih673/redlink-blood-donation.git
+	branch = master

@@ -1,4 +1,4 @@
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDatabaseConnection } from "@/lib/auth";
 import { demoAccounts } from "@/lib/demo-accounts.mjs";
 
 export async function POST(request: Request) {
@@ -18,6 +18,7 @@ export async function POST(request: Request) {
     return Response.json({ message: "Invalid demo account" }, { status: 400 });
   }
 
+  await ensureAuthDatabaseConnection();
   const response = await auth.api.signInEmail({
     body: { email: account.email, password: account.password },
     headers: request.headers,

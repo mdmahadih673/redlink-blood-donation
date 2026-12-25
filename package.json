@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "test:auth-db": "node --test tests/mongo-connection.test.mjs",
     "typecheck": "tsc --noEmit",
     "seed:demo": "node --env-file=.env scripts/seed-demo-users.mjs",
     "lint": "eslint",

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import DonorDashboardLayout from "@/components/dashboard/DonorDashboardLayout";
-import { auth } from "@/lib/auth";
+import { auth, ensureAuthDatabaseConnection } from "@/lib/auth";
 
 export default async function ProfileLayout({ children }: { children: ReactNode }) {
   return (
@@ -14,6 +14,7 @@ export default async function ProfileLayout({ children }: { children: ReactNode 
 }
 
 async function ProfileAccessGate({ children }: { children: ReactNode }) {
+  await ensureAuthDatabaseConnection();
   const session = await auth.api.getSession({ headers: await headers() });
 
   if (!session) {

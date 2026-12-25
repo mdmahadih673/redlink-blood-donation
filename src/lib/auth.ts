@@ -4,6 +4,7 @@ import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { isDemoEmail } from "./demo-accounts.mjs";
+import { createMongoConnection } from "./mongo-connection.mjs";
 
 const configuredAuthUrl =
   process.env.BETTER_AUTH_URL ||
@@ -17,8 +18,24 @@ if (!configuredAuthUrl) {
 
 const authBaseURL = new URL(configuredAuthUrl.split(",")[0].trim()).origin;
 
-const client = new MongoClient(process.env.MONGODB_URL as string);
+const mongoGlobal = globalThis as typeof globalThis & {
+  redlinkMongoClient?: MongoClient;
+  redlinkMongoConnection?: () => Promise<void>;
+};
+
+const client =
+  mongoGlobal.redlinkMongoClient ??
+  (mongoGlobal.redlinkMongoClient = new MongoClient(
+    process.env.MONGODB_URL as string,
+  ));
+const connectMongo =
+  mongoGlobal.redlinkMongoConnection ??
+  (mongoGlobal.redlinkMongoConnection = createMongoConnection(() =>
+    client.connect(),
+  ));
 const db = client.db(process.env.MONGODB_NAME as string);
+
+export const ensureAuthDatabaseConnection = connectMongo;
 
 export const auth = betterAuth({
   baseURL: authBaseURL,

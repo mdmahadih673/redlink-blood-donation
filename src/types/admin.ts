@@ -12,6 +12,18 @@ export interface AdminDashboardStats {
   totalSuccessfulPayments: number;
 }
 
+export type AdminRequestTrendPeriod = "daily" | "weekly" | "monthly";
+
+export interface AdminRequestTrendPoint {
+  date: string;
+  count: number;
+}
+
+export interface AdminRequestTrends {
+  period: AdminRequestTrendPeriod;
+  points: AdminRequestTrendPoint[];
+}
+
 export interface AdminUserRecord {
   id: string;
   name: string;

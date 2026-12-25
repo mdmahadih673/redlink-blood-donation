@@ -12,11 +12,16 @@ import {
   LoaderCircle,
   RefreshCw,
   ShieldCheck,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import type { AdminDashboardStats } from "@/types/admin";
+import type {
+  AdminDashboardStats,
+  AdminRequestTrendPeriod,
+  AdminRequestTrends,
+} from "@/types/admin";
 import CountUp from "@/components/CountUp";
 import { API_BASE_URL } from "@/lib/api-config";
 
@@ -60,6 +65,10 @@ export default function AdminDashboardPage() {
   const [stats, setStats] = useState<AdminDashboardStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [trendPeriod, setTrendPeriod] = useState<AdminRequestTrendPeriod>("daily");
+  const [trends, setTrends] = useState<AdminRequestTrends | null>(null);
+  const [trendsLoading, setTrendsLoading] = useState(true);
+  const [trendsError, setTrendsError] = useState<string | null>(null);
   const reduce = useReducedMotion();
   const load = useCallback(async () => {
     setLoading(true);
@@ -89,9 +98,52 @@ export default function AdminDashboardPage() {
 
     return () => window.clearTimeout(timer);
   }, [load]);
+  useEffect(() => {
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      void (async () => {
+        setTrendsLoading(true);
+        setTrendsError(null);
+        try {
+          const response = await apiFetch(
+            `${api}/api/v1/admin/dashboard/request-trends?period=${trendPeriod}`,
+            {
+              credentials: "include",
+              cache: "no-store",
+              signal: controller.signal,
+            },
+          );
+          const body = await response.json();
+          if (!response.ok) {
+            throw new Error(body.message || "Could not load request trends.");
+          }
+          if (!controller.signal.aborted) setTrends(body as AdminRequestTrends);
+        } catch (cause) {
+          if (!controller.signal.aborted) {
+            setTrendsError(
+              cause instanceof Error
+                ? cause.message
+                : "Could not load request trends.",
+            );
+          }
+        } finally {
+          if (!controller.signal.aborted) setTrendsLoading(false);
+        }
+      })();
+    }, 0);
+
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [trendPeriod]);
   const transition = reduce
     ? { duration: 0 }
     : { duration: 0.35, ease: [0.22, 1, 0.36, 1] as const };
+  const trendMaximum = Math.max(
+    1,
+    ...(trends?.points.map((point) => point.count) ?? []),
+  );
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -166,6 +218,99 @@ export default function AdminDashboardPage() {
           </motion.article>
         ))}
       </div>
+      <article className="mt-4 rounded-2xl border border-slate-200 bg-white p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span className="grid h-9 w-9 place-items-center rounded-xl bg-[#FEF2F2] text-[#B91C1C]">
+              <TrendingUp className="h-[18px] w-[18px]" />
+            </span>
+            <div>
+              <h3 className="font-bold">Donation request trends</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Requests created over the selected period
+              </p>
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+            Period
+            <select
+              aria-label="Donation request trend period"
+              value={trendPeriod}
+              onChange={(event) =>
+                setTrendPeriod(event.target.value as AdminRequestTrendPeriod)
+              }
+              className="h-9 rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 outline-none transition focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/15"
+            >
+              <option value="daily">Daily</option>
+              <option value="weekly">Weekly</option>
+              <option value="monthly">Monthly</option>
+            </select>
+          </label>
+        </div>
+        {trendsLoading ? (
+          <div role="status" className="mt-6 flex h-44 items-end gap-2">
+            {Array.from({ length: trendPeriod === "daily" ? 14 : 12 }, (_, i) => (
+              <div
+                key={i}
+                className="h-24 min-w-3 flex-1 animate-pulse rounded-t-md bg-slate-100"
+              />
+            ))}
+          </div>
+        ) : trendsError ? (
+          <p role="alert" className="mt-6 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
+            {trendsError}
+          </p>
+        ) : trends?.points.length ? (
+          <div
+            className="mt-5 flex h-44 items-end gap-1 overflow-x-auto border-b border-slate-100 px-1 sm:gap-2"
+            role="list"
+            aria-label={`${trendPeriod} donation request trend`}
+          >
+            {trends.points.map((point) => {
+              const date = new Date(`${point.date}T00:00:00Z`);
+              const label = new Intl.DateTimeFormat("en-BD", {
+                month: "short",
+                ...(trendPeriod === "monthly"
+                  ? { year: "2-digit" as const }
+                  : { day: "numeric" as const }),
+                timeZone: "UTC",
+              }).format(date);
+              return (
+                <div
+                  key={point.date}
+                  role="listitem"
+                  title={`${date.toLocaleDateString("en-BD", { timeZone: "UTC" })}: ${point.count} requests`}
+                  className="flex h-full min-w-7 flex-1 flex-col items-center justify-end gap-1"
+                >
+                  <span className="text-[10px] font-semibold text-slate-500">
+                    {point.count}
+                  </span>
+                  <div className="flex h-28 w-full items-end justify-center">
+                    <motion.div
+                      initial={false}
+                      animate={{
+                        height: `${point.count ? Math.max(6, (point.count / trendMaximum) * 100) : 2}%`,
+                      }}
+                      transition={{
+                        duration: reduce ? 0 : 0.55,
+                        ease: "easeOut",
+                      }}
+                      className="w-full max-w-8 rounded-t-md bg-[#DC2626]"
+                    />
+                  </div>
+                  <span className="whitespace-nowrap pb-2 text-[9px] text-slate-400 sm:text-[10px]">
+                    {label}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <p className="mt-6 py-12 text-center text-sm text-slate-500">
+            No donation requests in this period.
+          </p>
+        )}
+      </article>
       <div className="mt-4 grid gap-3 lg:grid-cols-[1.3fr_.7fr]">
         <article className="rounded-2xl border border-slate-200 bg-white p-5">
           <div className="flex items-center justify-between">

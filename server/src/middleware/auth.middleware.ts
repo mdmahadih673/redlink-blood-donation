@@ -154,3 +154,27 @@ export const requireAdmin = (
 
   next();
 };
+
+export const requireVolunteer = (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): void => {
+  if (!req.user) {
+    res.status(401).json({
+      success: false,
+      message: "Unauthorized: Authentication required",
+    });
+    return;
+  }
+
+  if (req.user.role !== "volunteer") {
+    res.status(403).json({
+      success: false,
+      message: "Forbidden: Volunteer access required",
+    });
+    return;
+  }
+
+  next();
+};

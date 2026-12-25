@@ -17,6 +17,16 @@ export function userObjectId(id: string): ObjectId {
   return new ObjectId(id);
 }
 
+export async function getTotalFunding() {
+  const result = await fundings
+    .aggregate<{ total: number }>([
+      { $match: { currency: { $regex: "^usd$", $options: "i" } } },
+      { $group: { _id: null, total: { $sum: "$amount" } } },
+    ])
+    .toArray();
+  return result[0]?.total ?? 0;
+}
+
 export async function listFundings(page: number, limit: number, userId?: string) {
   const filter = userId ? { userId: userObjectId(userId) } : {};
   const [records, total] = await Promise.all([

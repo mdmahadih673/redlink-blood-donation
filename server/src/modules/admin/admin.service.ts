@@ -13,6 +13,7 @@ import type {
   PaginatedAdminUsers,
 } from "./admin.model.js";
 import { getPaymentMethodSummary } from "../payments/payments.service.js";
+import { getTotalFunding } from "../fundings/fundings.service.js";
 import {
   isValidDonationRequestTransition,
   type AdminDonationRequestStatus,
@@ -38,7 +39,7 @@ export const loadAdminDashboardStats =
       totalDonationRequests,
       pendingDonationRequests,
       completedDonations,
-      fundingAgg,
+      totalFunding,
       totalSuccessfulPayments,
     ] = await Promise.all([
       userSchema.countDocuments(),
@@ -50,16 +51,9 @@ export const loadAdminDashboardStats =
       donationRequestsCollection.countDocuments(),
       donationRequestsCollection.countDocuments({ status: "pending" }),
       donationRequestsCollection.countDocuments({ status: "done" }),
-      fundingsCollection
-        .aggregate<{ total: number }>([
-            { $match: { currency: { $regex: "^usd$", $options: "i" } } },
-          { $group: { _id: null, total: { $sum: "$amount" } } },
-        ])
-        .toArray(),
+      getTotalFunding(),
       paymentsCollection.countDocuments({ status: "succeeded" }),
     ]);
-
-    const totalFunding = fundingAgg[0]?.total ?? 0;
 
     return {
       totalUsers,

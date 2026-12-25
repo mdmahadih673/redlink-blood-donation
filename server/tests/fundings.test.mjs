@@ -288,6 +288,7 @@ test(
       ).status,
       401,
     );
+    assert.equal((await call("/fundings/leaderboard")).status, 401);
     const donor = await signup("funding-donor@example.test");
     const other = await signup("funding-other@example.test");
     const outsider = await signup("funding-outsider@example.test");
@@ -528,6 +529,11 @@ test(
     );
     assert.equal(await db.collection("fundings").countDocuments(), 1);
     assert.equal((await db.collection("fundings").findOne({ stripePaymentId: "pi_local_success" })).purpose, input.purpose);
+    const leaderboardResponse = await call("/fundings/leaderboard", { cookie: donor.cookie });
+    assert.equal(leaderboardResponse.status, 200);
+    assert.deepEqual(await leaderboardResponse.json(), {
+      leaders: [{ rank: 1, userName: "Directory Donor", totalAmount: 2500, donationCount: 1 }],
+    });
     assert.equal(
       (
         await webhook("payment_intent.payment_failed", {

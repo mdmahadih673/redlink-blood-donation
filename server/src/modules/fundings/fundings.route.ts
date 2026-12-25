@@ -4,6 +4,7 @@ import { fundingController } from "./fundings.controller.js";
 
 export const fundingsRouter = Router();
 fundingsRouter.get("/stats/total", requireAuth, requireVolunteer, fundingController.totalStats);
+fundingsRouter.get("/leaderboard", requireAuth, fundingController.leaderboard);
 fundingsRouter.get("/", requireAuth, fundingController.list);
 fundingsRouter.get("/mine/:id", requireAuth, fundingController.myDetails);
 fundingsRouter.post(

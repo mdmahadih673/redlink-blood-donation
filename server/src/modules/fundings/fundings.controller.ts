@@ -3,7 +3,7 @@ import { createFundingSchema, fundingIdSchema, fundingPageSchema } from "./fundi
 import { createFundingCheckout, reconcileFundingCheckout } from "../payments/checkout_sessions.js";
 import { getPaymentCheckoutStatus } from "../payments/payments.service.js";
 import { processFundingWebhook } from "../payments/webhooks.js";
-import { FundingError, getMyFundingDetails, getTotalFunding, listFundings } from "./fundings.service.js";
+import { FundingError, getFundingLeaderboard, getMyFundingDetails, getTotalFunding, listFundings } from "./fundings.service.js";
 
 function sendError(res: Response, error: unknown) {
   if (error instanceof FundingError) {
@@ -23,6 +23,13 @@ export const fundingController = {
   async totalStats(_req: Request, res: Response) {
     try {
       res.json({ totalFunding: await getTotalFunding() });
+    } catch (error) {
+      sendError(res, error);
+    }
+  },
+  async leaderboard(_req: Request, res: Response) {
+    try {
+      res.json({ leaders: await getFundingLeaderboard() });
     } catch (error) {
       sendError(res, error);
     }

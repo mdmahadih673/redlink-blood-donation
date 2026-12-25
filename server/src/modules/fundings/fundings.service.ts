@@ -27,6 +27,31 @@ export async function getTotalFunding() {
   return result[0]?.total ?? 0;
 }
 
+export async function getFundingLeaderboard(limit = 5) {
+  const leaders = await fundings
+    .aggregate<{
+      userName: string;
+      totalAmount: number;
+      donationCount: number;
+    }>([
+      { $match: { currency: { $regex: "^usd$", $options: "i" } } },
+      {
+        $group: {
+          _id: "$userId",
+          userName: { $last: "$userName" },
+          totalAmount: { $sum: "$amount" },
+          donationCount: { $sum: 1 },
+        },
+      },
+      { $sort: { totalAmount: -1, userName: 1 } },
+      { $limit: limit },
+      { $project: { _id: 0, userName: 1, totalAmount: 1, donationCount: 1 } },
+    ])
+    .toArray();
+
+  return leaders.map((leader, index) => ({ rank: index + 1, ...leader }));
+}
+
 export async function listFundings(page: number, limit: number, userId?: string) {
   const filter = userId ? { userId: userObjectId(userId) } : {};
   const [records, total] = await Promise.all([

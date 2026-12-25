@@ -3,7 +3,7 @@ import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
 import type { PublicDonationRequest, PublicDonationRequestsResponse } from "@/types/donation-request";
 import { API_BASE_URL } from "@/lib/api-config";
 
@@ -14,6 +14,7 @@ interface VolunteerOverviewData {
   pending: number;
   inProgress: number;
   completed: number;
+  totalFunding: number;
   recentRequests: PublicDonationRequest[];
 }
 
@@ -53,17 +54,25 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
           signal,
         }),
       ));
+      const fundingResponse = await apiFetch(`${api}/api/v1/fundings/stats/total`, {
+        credentials: "include",
+        cache: "no-store",
+        signal,
+      });
       const bodies = await Promise.all(responses.map(async (response) => {
         const body = await response.json();
         if (!response.ok) throw new Error(body.message || "Unable to load volunteer dashboard data.");
         return body as PublicDonationRequestsResponse;
       }));
+      const fundingBody = await fundingResponse.json();
+      if (!fundingResponse.ok) throw new Error(fundingBody.message || "Unable to load volunteer dashboard data.");
       if (signal?.aborted) return;
       setData({
         total: bodies[0].pagination.total,
         pending: bodies[1].pagination.total,
         inProgress: bodies[2].pagination.total,
         completed: bodies[3].pagination.total,
+        totalFunding: fundingBody.totalFunding,
         recentRequests: bodies[0].requests,
       });
     } catch (cause) {
@@ -84,6 +93,7 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
     { label: "Pending", value: data?.pending ?? 0, icon: Clock3, color: "bg-amber-50 text-amber-700" },
     { label: "In progress", value: data?.inProgress ?? 0, icon: MapPin, color: "bg-sky-50 text-sky-700" },
     { label: "Completed", value: data?.completed ?? 0, icon: CheckCircle2, color: "bg-emerald-50 text-emerald-700" },
+    { label: "Total funding (USD)", value: data?.totalFunding ?? 0, icon: CircleDollarSign, color: "bg-violet-50 text-violet-700", money: true },
   ];
 
   return (
@@ -108,12 +118,12 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
         </div>
       )}
 
-      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map(({ label, value, icon: Icon, color }) => (
+      <div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        {stats.map(({ label, value, icon: Icon, color, money }) => (
           <article key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <span className={`grid h-9 w-9 place-items-center rounded-xl ${color}`}><Icon className="h-[18px] w-[18px]" /></span>
             <p className="mt-4 text-xs font-medium text-slate-500">{label}</p>
-            {loading ? <div className="mt-2 h-8 w-20 animate-pulse rounded bg-slate-100" /> : <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{value.toLocaleString()}</p>}
+            {loading ? <div className="mt-2 h-8 w-20 animate-pulse rounded bg-slate-100" /> : <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{money ? `$${(value / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value.toLocaleString()}</p>}
           </article>
         ))}
       </div>

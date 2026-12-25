@@ -287,7 +287,7 @@ export default function AdminDashboardPage() {
                   </span>
                   <div className="flex h-28 w-full items-end justify-center">
                     <motion.div
-                      initial={false}
+                      initial={{ height: 0 }}
                       animate={{
                         height: `${point.count ? Math.max(6, (point.count / trendMaximum) * 100) : 2}%`,
                       }}
@@ -357,7 +357,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                     <motion.div
-                      initial={false}
+                      initial={{ width: 0 }}
                       animate={{
                         width: `${stats?.totalUsers ? Math.max(3, (item.n / stats.totalUsers) * 100) : 0}%`,
                       }}
@@ -386,7 +386,7 @@ export default function AdminDashboardPage() {
                 </div>
                 <div className="h-2 overflow-hidden rounded-full bg-slate-100">
                   <motion.div
-                    initial={false}
+                    initial={{ width: 0 }}
                     animate={{
                       width: `${stats?.totalUsers ? Math.max(3, ((stats.activeUsers ?? 0) / stats.totalUsers) * 100) : 0}%`,
                     }}
@@ -462,7 +462,7 @@ export default function AdminDashboardPage() {
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">
                 <motion.div
-                  initial={false}
+                  initial={{ width: 0 }}
                   animate={{
                     width: `${stats.totalDonationRequests ? Math.min(100, (stats.completedDonations / stats.totalDonationRequests) * 100) : 0}%`,
                   }}

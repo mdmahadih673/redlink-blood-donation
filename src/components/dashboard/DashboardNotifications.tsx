@@ -6,8 +6,9 @@ import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Bell, LoaderCircle } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 
 interface DashboardNotification {
   id: string;

@@ -16,6 +16,10 @@ export default async function ProfileLayout({ children }: { children: ReactNode 
 async function ProfileAccessGate({ children }: { children: ReactNode }) {
   const session = await auth.api.getSession({ headers: await headers() });
 
+  if (!session) {
+    redirect("/login");
+  }
+
   if (session?.user.role === "admin") {
     redirect("/admin/profile");
   }

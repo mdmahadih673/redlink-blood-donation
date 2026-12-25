@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { Bot, LoaderCircle, MessageCircle, Minimize2, Send, X } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api-config";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -21,7 +22,7 @@ type ChatDonor = {
   donationAvailability: boolean;
 };
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000").replace(/\/$/, "");
+const API_URL = API_BASE_URL;
 const nowForChatTiming = () => performance.now();
 const SUGGESTIONS = [
   "Find available O+ donors in Dhaka",

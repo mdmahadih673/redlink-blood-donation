@@ -7,8 +7,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Flag, LoaderCircle, MessageCircle, Send, ShieldBan, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ConversationMessage, ConversationMessagesResponse, ConversationSummary } from "@/types/message";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
 
 function messageError(body: { message?: string }, fallback: string) {

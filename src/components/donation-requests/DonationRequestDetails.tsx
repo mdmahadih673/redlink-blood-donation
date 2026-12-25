@@ -7,8 +7,9 @@ import { ArrowLeft, LoaderCircle, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import type { PublicDonationRequest } from "@/types/donation-request";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 type Details = PublicDonationRequest & { hospitalName?: string; requesterId?: string; donorName?: string | null; donorEmail?: string | null; donorPhone?: string | null };
 
 export default function DonationRequestDetails({ id }: { id: string }) {

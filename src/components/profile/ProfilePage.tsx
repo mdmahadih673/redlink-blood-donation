@@ -11,6 +11,7 @@ import {
   MapPin,
   Pencil,
   ShieldCheck,
+  Upload,
   UserRound,
   X,
 } from "lucide-react";
@@ -40,6 +41,7 @@ export interface ProfilePageProps {
   profile: Profile | null;
   draft: EditableProfile | null;
   saving: boolean;
+  avatarPreview: string | null;
   isEditing: boolean;
   changed: boolean;
   valid: boolean;
@@ -49,6 +51,7 @@ export interface ProfilePageProps {
   onEdit: () => void;
   onCancel: () => void;
   onSave: () => void;
+  onAvatarFileChange: (file: File | null) => void;
   onNameChange: (value: string) => void;
   onBloodGroupChange: (value: Profile["bloodGroup"]) => void;
   onDistrictChange: (value: string) => void;
@@ -73,6 +76,7 @@ export default function ProfilePage(props: ProfilePageProps) {
     profile,
     draft,
     saving,
+    avatarPreview,
     isEditing,
     changed,
     valid,
@@ -82,6 +86,7 @@ export default function ProfilePage(props: ProfilePageProps) {
     onEdit,
     onCancel,
     onSave,
+    onAvatarFileChange,
     onNameChange,
     onBloodGroupChange,
     onDistrictChange,
@@ -179,6 +184,8 @@ export default function ProfilePage(props: ProfilePageProps) {
                 profile={profile}
                 draft={draft}
                 saving={saving}
+                avatarPreview={avatarPreview || profile.image || null}
+                onAvatarFileChange={onAvatarFileChange}
                 availableUpazilas={availableUpazilas}
                 onNameChange={onNameChange}
                 onBloodGroupChange={onBloodGroupChange}
@@ -490,6 +497,8 @@ function ProfileEditForm({
   profile,
   draft,
   saving,
+  avatarPreview,
+  onAvatarFileChange,
   availableUpazilas,
   onNameChange,
   onBloodGroupChange,
@@ -505,6 +514,8 @@ function ProfileEditForm({
   | "profile"
   | "draft"
   | "saving"
+  | "avatarPreview"
+  | "onAvatarFileChange"
   | "availableUpazilas"
   | "onNameChange"
   | "onBloodGroupChange"
@@ -524,6 +535,34 @@ function ProfileEditForm({
         icon={<UserRound className="h-4 w-4" />}
       >
         <div className="space-y-3">
+          <div className="flex items-center gap-3">
+            {avatarPreview ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={avatarPreview}
+                alt="Avatar preview"
+                className="h-14 w-14 rounded-full border border-slate-200 object-cover"
+              />
+            ) : (
+              <div className="grid h-14 w-14 place-items-center rounded-full bg-slate-100 text-slate-500">
+                <UserRound className="h-6 w-6" />
+              </div>
+            )}
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50">
+              <Upload className="h-3.5 w-3.5" />
+              Change avatar
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                className="sr-only"
+                disabled={saving}
+                onChange={(event) => {
+                  onAvatarFileChange(event.target.files?.[0] ?? null);
+                  event.target.value = "";
+                }}
+              />
+            </label>
+          </div>
           <label className="block text-xs font-semibold text-slate-600">
             Full name
             <input

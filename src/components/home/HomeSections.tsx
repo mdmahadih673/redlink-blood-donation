@@ -5,6 +5,7 @@ import {
   useId,
   useRef,
   useState,
+  type FormEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from "react";
@@ -28,19 +29,23 @@ import {
   Clock3,
   Droplet,
   HeartHandshake,
+  Mail,
   MapPin,
+  Phone,
   Search,
+  Send,
   ShieldCheck,
   Users,
 } from "lucide-react";
 import type { PublicDonationRequestsResponse } from "@/types/donation-request";
+import { API_BASE_URL } from "@/lib/api-config";
 import {
   BLOOD_GROUPS,
   type PublicDonor,
   type PublicDonorsResponse,
 } from "@/types/donor";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const sectionViewport = { once: true, amount: 0.18 } as const;
 const reveal = {
@@ -467,6 +472,8 @@ export function HomeSections() {
           </div>
         </motion.section>
 
+        <ContactSection />
+
         <motion.footer
           initial="hidden"
           whileInView="visible"
@@ -487,6 +494,63 @@ export function HomeSections() {
               <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600">
                 Connecting blood donors with people and communities in need.
               </p>
+              <div className="mt-4 flex items-center gap-2.5">
+                <a
+                  href="https://x.com/MdMahadi10235"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="RedLink on X (opens in a new tab)"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <path
+                      d="M4 4L20 20M20 4L4 20"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </a>
+                <a
+                  href="https://www.facebook.com/md.mahadi.hasan.278404"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook profile (opens in a new tab)"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                >
+                  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                    <path
+                      fill="currentColor"
+                      d="M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1C15.9 3 15 3 14 3c-3 0-5 1.8-5 5v1.7H6v3.2h3V21h4.4Z"
+                    />
+                  </svg>
+                </a>
+                <a
+                  href="https://www.instagram.com/mahadih541/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram profile (opens in a new tab)"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                >
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    aria-hidden="true"
+                  >
+                    <rect x="3" y="3" width="18" height="18" rx="5" />
+                    <circle cx="12" cy="12" r="4" />
+                    <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+                  </svg>
+                </a>
+              </div>
             </motion.div>
             <FooterLinks
               title="Explore"
@@ -518,6 +582,150 @@ export function HomeSections() {
         </motion.footer>
       </>
     </MotionConfig>
+  );
+}
+
+function ContactSection() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setSending(true);
+    setFeedback(null);
+    try {
+      const response = await fetch(`${api}/api/v1/contact`, {
+        method: "POST",
+        credentials: "omit",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, message }),
+      });
+      const result = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(result?.message || "Your message could not be sent. Please try again.");
+      }
+      setFeedback({
+        type: "success",
+        message: result?.message || "Your message was sent successfully.",
+      });
+      setName("");
+      setEmail("");
+      setMessage("");
+    } catch (error) {
+      setFeedback({
+        type: "error",
+        message:
+          error instanceof Error
+            ? error.message
+            : "Your message could not be sent. Please try again.",
+      });
+    } finally {
+      setSending(false);
+    }
+  };
+
+  return (
+    <section
+      id="contact"
+      className="bg-[#F8FAFC] px-5 py-16 sm:px-8 md:py-20"
+      aria-labelledby="contact-title"
+    >
+      <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr]">
+        <div>
+          <SectionHeading
+            eyebrow="We’re here to help"
+            title="Contact us"
+            id="contact-title"
+          />
+          <p className="mt-4 max-w-md text-sm leading-6 text-slate-600">
+            Send us a message or reach RedLink directly by phone or email.
+          </p>
+          <div className="mt-6 space-y-3 text-sm">
+            <a
+              href="tel:01575309863"
+              className="flex w-fit items-center gap-2 font-medium text-slate-700 transition hover:text-[#B91C1C]"
+            >
+              <Phone className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+              01575309863
+            </a>
+            <span className="flex w-fit items-center gap-2 font-medium text-slate-700">
+              <Mail className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+              mdmahadih673@gmail.com
+            </span>
+          </div>
+        </div>
+
+        <form
+          onSubmit={submit}
+          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+        >
+          <div className="grid gap-4 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-600">
+              Your name
+              <input
+                required
+                disabled={sending}
+                maxLength={100}
+                autoComplete="name"
+                value={name}
+                onChange={(event) => setName(event.target.value)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+              />
+            </label>
+            <label className="text-xs font-semibold text-slate-600">
+              Email address
+              <input
+                required
+                disabled={sending}
+                type="email"
+                maxLength={254}
+                autoComplete="email"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+              />
+            </label>
+          </div>
+          <label className="mt-4 block text-xs font-semibold text-slate-600">
+            Message
+            <textarea
+              required
+              disabled={sending}
+              minLength={5}
+              maxLength={5000}
+              rows={5}
+              value={message}
+              onChange={(event) => setMessage(event.target.value)}
+              className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+            />
+          </label>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button
+              type="submit"
+              disabled={sending}
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white transition hover:bg-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2"
+            >
+              <Send className="h-4 w-4" aria-hidden="true" />
+              {sending ? "Sending…" : "Send message"}
+            </button>
+            {feedback && (
+              <p
+                role={feedback.type === "error" ? "alert" : "status"}
+                className={`text-xs ${feedback.type === "error" ? "text-rose-700" : "text-emerald-700"}`}
+              >
+                {feedback.message}
+              </p>
+            )}
+          </div>
+        </form>
+      </div>
+    </section>
   );
 }
 

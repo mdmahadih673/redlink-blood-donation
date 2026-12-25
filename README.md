@@ -1,36 +1,55 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RedLink Frontend
 
-## Getting Started
+Next.js frontend for the RedLink blood donation platform.
 
-First, run the development server:
+## Local development
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+For the local Express API, set `NEXT_PUBLIC_API_URL=http://localhost:5000`.
+Better Auth is served from `/api/auth` on this Next.js application.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Vercel settings
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Repository root or Vercel Root Directory: `client`
+- Framework preset: Next.js
+- Install command: `npm install`
+- Build command: `npm run build`
+- Output directory: leave as the Next.js default
 
-## Learn More
+## Required environment variables
 
-To learn more about Next.js, take a look at the following resources:
+Set these in the Vercel project environment (Production and Preview as needed):
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+| Variable | Scope | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | Public | Deployed Express backend origin, for example `https://api.example.com` |
+| `BETTER_AUTH_URL` | Server | Public frontend origin, for example `https://your-project.vercel.app` |
+| `BETTER_AUTH_SECRET` | Server | Better Auth signing secret |
+| `MONGODB_URL` | Server | MongoDB Atlas connection string used by Better Auth |
+| `MONGODB_NAME` | Server | MongoDB database name |
+| `NEXT_PUBLIC_IMAGEBB_API_KEY` | Public | Browser-side ImageBB upload key |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Public | Stripe publishable key |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Optional GitHub sign-in variables:
 
-## Deploy on Vercel
+- `GITHUB_CLIENT_ID`
+- `GITHUB_CLIENT_SECRET`
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Do not set `RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `STRIPE_SECRET_KEY`, or
+`STRIPE_WEBHOOK_SECRET` in the frontend. Those values belong only to the Express
+backend deployment.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The frontend requires `NEXT_PUBLIC_API_URL` to be an absolute HTTPS URL in
+production. Local development alone may use `http://localhost:5000`.
+
+## Checks
+
+```bash
+npm run typecheck
+npm run lint
+npm run build
+```

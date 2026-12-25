@@ -1,10 +1,11 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import { useEffect, useState } from "react";
 import { BellRing, LockKeyhole, Palette, Save } from "lucide-react";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 
 interface NotificationSettings {
   donationRequestAlerts: boolean;

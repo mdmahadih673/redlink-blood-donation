@@ -11,8 +11,9 @@ import type {
 } from "@/types/payment";
 import { formatMoney } from "@/lib/money";
 import { isEmailSearch } from "@/lib/query-string";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 const statuses: PaymentStatus[] = [
   "pending",
   "processing",

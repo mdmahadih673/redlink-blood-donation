@@ -5,8 +5,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CalendarDays, CheckCircle2, ClipboardList, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
 import type { PublicDonationRequest, PublicDonationRequestsResponse } from "@/types/donation-request";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 
 interface VolunteerOverviewData {
   total: number;

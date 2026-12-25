@@ -5,16 +5,17 @@ import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
 import { isDemoEmail } from "./demo-accounts.mjs";
 
-const authBaseURL = new URL(
-  (
-    process.env.BETTER_AUTH_URL ||
-    process.env.NEXT_AUTH_URL ||
-    process.env.CLIENT_ORIGIN ||
-    "http://localhost:3000"
-  )
-    .split(",")[0]
-    .trim(),
-).origin;
+const configuredAuthUrl =
+  process.env.BETTER_AUTH_URL ||
+  process.env.NEXT_AUTH_URL ||
+  process.env.CLIENT_ORIGIN ||
+  (process.env.NODE_ENV === "development" ? "http://localhost:3000" : "");
+
+if (!configuredAuthUrl) {
+  throw new Error("BETTER_AUTH_URL is required in production.");
+}
+
+const authBaseURL = new URL(configuredAuthUrl.split(",")[0].trim()).origin;
 
 const client = new MongoClient(process.env.MONGODB_URL as string);
 const db = client.db(process.env.MONGODB_NAME as string);
@@ -109,6 +110,11 @@ export const auth = betterAuth({
     user: {
       create: {
         before: async (user) => {
+          if (user.image?.startsWith("data:")) {
+            throw new APIError("BAD_REQUEST", {
+              message: "Upload your avatar before creating your account.",
+            });
+          }
           if (process.env.NODE_ENV !== "development" && isDemoEmail(user.email)) {
             throw new APIError("FORBIDDEN", { message: "Demo accounts are unavailable" });
           }

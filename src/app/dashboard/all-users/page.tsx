@@ -1,5 +1,6 @@
 "use client";
 import { apiFetch } from "@/lib/api-client";
+import { API_BASE_URL } from "@/lib/api-config";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -83,7 +84,7 @@ export default function UserManagementPage() {
         params.set("search", query.trim());
       }
 
-      const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const api = API_BASE_URL;
       const response = await apiFetch(`${api}/api/v1/admin/users?${params}`, {
         credentials: "include",
         cache: "no-store",
@@ -120,7 +121,7 @@ export default function UserManagementPage() {
     setSavingId(user.id);
 
     try {
-      const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+      const api = API_BASE_URL;
       const response = await apiFetch(
         `${api}/api/v1/admin/users/${user.id}/role`,
         {

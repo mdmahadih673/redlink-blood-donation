@@ -18,8 +18,9 @@ import { motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import type { AdminDashboardStats } from "@/types/admin";
 import CountUp from "@/components/CountUp";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 const cards = [
   {
     label: "Total users",

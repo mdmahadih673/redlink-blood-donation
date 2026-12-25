@@ -6,6 +6,7 @@ import Link from "next/link";
 import { CheckCircle2, Clock3, CircleAlert, LoaderCircle } from "lucide-react";
 import { formatMoney } from "@/lib/money";
 import type { PaymentStatus } from "@/types/payment";
+import { API_BASE_URL } from "@/lib/api-config";
 
 type PaymentDetails = {
   status: PaymentStatus;
@@ -15,7 +16,7 @@ type PaymentDetails = {
   paymentDate: string;
 };
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 
 export default function PaymentResult({ sessionId }: { sessionId?: string }) {
   const [payment, setPayment] = useState<PaymentDetails | null>(null);

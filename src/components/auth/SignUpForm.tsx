@@ -20,6 +20,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { authClient } from "@/lib/auth-client";
+import { uploadAvatarToImageBB, validateAvatarFile } from "@/lib/image-upload";
 import { BLOOD_GROUPS, DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import {
   authAlertVariants,
@@ -59,6 +60,7 @@ export function SignUpForm() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
 
@@ -96,17 +98,15 @@ export function SignUpForm() {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      setServerError("Please select a valid image file for your avatar.");
-      return;
-    }
-
-    if (file.size > 2 * 1024 * 1024) {
-      setServerError("Avatar image must be smaller than 2MB.");
+    const validationError = validateAvatarFile(file);
+    if (validationError) {
+      setServerError(validationError);
+      e.target.value = "";
       return;
     }
 
     setServerError(null);
+    setAvatarFile(file);
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === "string") {
@@ -119,6 +119,9 @@ export function SignUpForm() {
   const onSubmit = async (values: SignUpFormValues) => {
     setServerError(null);
     try {
+      const hostedAvatarUrl = avatarFile
+        ? await uploadAvatarToImageBB(avatarFile)
+        : "";
       const payload = {
         name: values.name,
         email: values.email,
@@ -126,7 +129,7 @@ export function SignUpForm() {
         bloodGroup: values.bloodGroup,
         district: values.district,
         upazila: values.upazila,
-        image: avatarPreview ?? "",
+        image: hostedAvatarUrl,
       };
 
       const { error } = await authClient.signUp.email(payload);
@@ -148,8 +151,11 @@ export function SignUpForm() {
         router.push("/");
         router.refresh();
       }, 1200);
-    } catch {
-      const msg = "Unable to connect to the server. Please try again.";
+    } catch (error) {
+      const msg =
+        error instanceof Error
+          ? error.message
+          : "Unable to create your account. Please try again.";
       setServerError(msg);
       toast.error(msg);
     }
@@ -500,7 +506,10 @@ export function SignUpForm() {
                           />
                           <button
                             type="button"
-                            onClick={() => setAvatarPreview(null)}
+                            onClick={() => {
+                              setAvatarPreview(null);
+                              setAvatarFile(null);
+                            }}
                             aria-label="Remove avatar"
                             className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-[#0F172A] text-white hover:bg-[#DC2626]"
                           >
@@ -525,7 +534,7 @@ export function SignUpForm() {
                         <input
                           id="avatar"
                           type="file"
-                          accept="image/*"
+                          accept="image/jpeg,image/png,image/webp,image/gif"
                           onChange={handleAvatarChange}
                           className="sr-only"
                         />

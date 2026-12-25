@@ -7,7 +7,9 @@ import { toast } from "sonner";
 import ProfilePageUI from "@/components/profile/ProfilePage";
 import { authClient } from "@/lib/auth-client";
 import { DISTRICT_UPAZILAS } from "@/lib/locations";
+import { uploadAvatarToImageBB, validateAvatarFile } from "@/lib/image-upload";
 import type { EditableProfile, Profile } from "@/types/user";
+import { API_BASE_URL } from "@/lib/api-config";
 
 function editable(profile: Profile): EditableProfile {
   return {
@@ -53,12 +55,14 @@ export default function Page() {
   const [profileError, setProfileError] = useState<Error | null>(null);
   const [saving, setSaving] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
   const loadProfile = useCallback(
     async (userId: string): Promise<Profile | null> => {
       try {
         const response = await apiFetch(
-          `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/v1/users/me`,
+          `${API_BASE_URL}/api/v1/users/me`,
           {
             method: "GET",
             credentials: "include",
@@ -116,7 +120,8 @@ export default function Page() {
   const changed = Boolean(
     profile &&
     draft &&
-    JSON.stringify(editable(profile)) !== JSON.stringify(draft),
+    (avatarFile !== null ||
+      JSON.stringify(editable(profile)) !== JSON.stringify(draft)),
   );
   const valid = Boolean(
     draft?.name.trim() &&
@@ -129,7 +134,24 @@ export default function Page() {
 
   const cancelEdit = () => {
     if (profile) setDraft(editable(profile));
+    setAvatarFile(null);
+    setAvatarPreview(null);
     setIsEditing(false);
+  };
+
+  const changeAvatar = (file: File | null) => {
+    if (!file) return;
+    const validationError = validateAvatarFile(file);
+    if (validationError) {
+      toast.error(validationError);
+      return;
+    }
+    setAvatarFile(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") setAvatarPreview(reader.result);
+    };
+    reader.readAsDataURL(file);
   };
 
   const toggleDonationAvailability = (available: boolean) => {
@@ -166,13 +188,21 @@ export default function Page() {
     if (!draft || !changed || !valid || !sessionUserId) return;
     setSaving(true);
     try {
+      const image = avatarFile ? await uploadAvatarToImageBB(avatarFile) : null;
+      const payload = Object.fromEntries(
+        Object.entries(draft).filter(([key]) => key !== "image"),
+      );
       const { error } = await apiFetch(
-        `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/v1/users/me`,
+        `${API_BASE_URL}/api/v1/users/me`,
         {
           method: "PATCH",
           credentials: "include",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ...draft, name: draft.name.trim() }),
+          body: JSON.stringify({
+            ...payload,
+            name: draft.name.trim(),
+            ...(image ? { image } : {}),
+          }),
         },
       ).then(async (response) => ({
         error: response.ok
@@ -191,6 +221,8 @@ export default function Page() {
           "Your profile was updated, but the latest data could not be loaded.",
         );
       setIsEditing(false);
+      setAvatarFile(null);
+      setAvatarPreview(null);
       toast.success("Profile updated");
     } catch (error) {
       toast.error(
@@ -219,6 +251,7 @@ export default function Page() {
       profile={profile}
       draft={draft}
       saving={saving}
+      avatarPreview={avatarPreview}
       isEditing={isEditing}
       changed={changed}
       valid={valid}
@@ -227,10 +260,13 @@ export default function Page() {
       onBack={() => router.back()}
       onEdit={() => {
         if (profile) setDraft(editable(profile));
+        setAvatarFile(null);
+        setAvatarPreview(null);
         setIsEditing(true);
       }}
       onCancel={cancelEdit}
       onSave={() => void save()}
+      onAvatarFileChange={changeAvatar}
       onNameChange={(name) =>
         setDraft((current) => (current ? { ...current, name } : current))
       }

@@ -10,8 +10,9 @@ import { authClient } from "@/lib/auth-client";
 import { BLOOD_GROUPS } from "@/types/donor";
 import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import type { LucideIcon } from "lucide-react";
+import { API_BASE_URL } from "@/lib/api-config";
 
-const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const api = API_BASE_URL;
 type RequestStatus = "pending" | "inprogress" | "done" | "canceled";
 interface RequestItem {
   id: string;

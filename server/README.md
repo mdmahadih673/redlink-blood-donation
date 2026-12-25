@@ -1,65 +1,80 @@
-# RedLink Express API
+# RedLink Server
 
-The Express server runs from `server/`.
+The RedLink server is the Express API for the [RedLink blood donation platform](https://redlinkclient.vercel.app/). It provides public donor and donation-request search, authenticated role-based operations, funding, messaging, notifications, contact email delivery, and chatbot responses.
 
-## Render settings
+## Features
 
-- Root Directory: `server`
-- Runtime: Node
-- Build Command: `npm install && npm run build`
-- Start Command: `npm start`
-- Health Check Path: `/`
-- Environment: `Production`
-- Port: leave to Render; set `PORT` automatically
+- MongoDB-backed user, donor, donation-request, funding, messaging, and notification APIs.
+- Better Auth JWT verification through the frontend's JWKS endpoint, with role-based authorization.
+- Public donor/request search and admin dashboard statistics.
+- Stripe funding checkout and webhook handling.
+- Contact form delivery through Resend.
+- Streaming Gemini chatbot with donor and donation-request search tools.
 
-Render may omit `PORT`; the server reads `process.env.PORT` and falls back to
-port `5000` for local development.
+## Technology
 
-## Required environment variables
+- Node.js, Express 5, and TypeScript
+- MongoDB driver and Mongoose
+- Better Auth JWT verification with `jose`
+- Stripe, Resend HTTP API, and Google GenAI (`@google/genai`)
+- `tsx` for development and tests
 
-| Variable | Purpose |
-| --- | --- |
-| `MONGODB_URL` | MongoDB Atlas connection string |
-| `MONGODB_NAME` | MongoDB database name |
-| `BETTER_AUTH_URL` | Deployed Vercel frontend origin |
-| `CLIENT_ORIGIN` | Comma-separated Vercel origins allowed by CORS |
+## Local development
 
-Recommended production variables:
+Requirements: Node.js, npm, and a reachable MongoDB database.
 
-- `NODE_ENV=production`
-- `RESEND_API_KEY`
-- `CONTACT_FROM_EMAIL`
-- `STRIPE_SECRET_KEY`
-- `STRIPE_WEBHOOK_SECRET`
-- `GEMINI_API_KEY`
-- `GEMINI_MODEL_PRIMARY`
-- `GEMINI_MODEL_SECONDARY`
+```bash
+cd server
+npm install
+```
 
-`RESEND_API_KEY`, `CONTACT_FROM_EMAIL`, `STRIPE_SECRET_KEY`,
-`STRIPE_WEBHOOK_SECRET`, and `GEMINI_API_KEY` are server-only secrets.
-Never add them to `NEXT_PUBLIC_*` variables or the Vercel frontend.
+Copy `.env.example` to `.env` and configure the values below. Then run:
 
-## MongoDB and JWT authentication
+```bash
+npm run dev
+```
 
-Configure MongoDB Atlas network access for Render and use an Atlas user scoped
-to this database. `BETTER_AUTH_URL` must exactly match the frontend origin whose
-`/api/auth` routes issue JWTs. The backend retrieves `/api/auth/jwks` from that
-origin and verifies the issuer and audience.
+The API listens on `http://localhost:5000` when `PORT` is unset (`.env.example` sets it to `10000`). For local development, set `NODE_ENV=development`, `PORT=5000`, and both `BETTER_AUTH_URL` and `CLIENT_ORIGIN` to `http://localhost:3000`, then run the Next.js client separately.
 
-## Contact form email
+## Environment variables
 
-The public contact endpoint sends messages through Resend. Configure
-`RESEND_API_KEY` and `CONTACT_FROM_EMAIL` in the server environment. The current
-testing sender is `RedLink <onboarding@resend.dev>`. Resend only permits that
-testing sender to deliver to the email address on the Resend account. Since the
-recipient is fixed to `mdmahadih673@gmail.com`, that must be the Resend account
-email for testing delivery. Otherwise, verify a domain in Resend and use a sender
-address on that verified domain.
+| Variable | Required | Description / example |
+| --- | --- | --- |
+| `MONGODB_URL` | Yes | MongoDB connection URI, e.g. `mongodb+srv://<user>:<password>@<cluster>/<database>`. Use a database user with only the required access. |
+| `MONGODB_NAME` | Yes | MongoDB database name, e.g. `<database-name>`. |
+| `BETTER_AUTH_URL` | Yes | Public client origin whose `/api/auth/jwks` endpoint provides auth keys, e.g. `https://redlinkclient.vercel.app`. |
+| `CLIENT_ORIGIN` | Yes in production | Comma-separated client origins allowed by CORS, e.g. `https://redlinkclient.vercel.app`; locally use `http://localhost:3000`. |
+| `RESEND_API_KEY` | For contact email | Server-only Resend API key, e.g. `<resend-api-key>`. |
+| `CONTACT_FROM_EMAIL` | For contact email | Verified sender address, e.g. `RedLink <onboarding@resend.dev>` for Resend testing mode. |
+| `STRIPE_SECRET_KEY` | For funding | Server-only Stripe secret key, e.g. `sk_test_<secret-key>`. |
+| `STRIPE_WEBHOOK_SECRET` | For funding webhooks | Stripe signing secret, e.g. `whsec_<webhook-secret>`, for `/api/v1/fundings/webhook`. |
+| `GEMINI_API_KEY` | For chatbot | Server-only Google Gemini API key, e.g. `<gemini-api-key>`. |
+| `GEMINI_MODEL_PRIMARY` | For chatbot | Primary Gemini model name, e.g. `<primary-model-name>`. |
+| `GEMINI_MODEL_SECONDARY` | Optional | Fallback model name, e.g. `<secondary-model-name>`, for temporary primary-model availability errors. |
+| `PORT` | Optional | HTTP port; defaults to `5000` locally. The hosting platform normally provides it. |
+| `NODE_ENV` | Optional | Set to `production` in deployment. `npm run dev` enables development mode. |
 
-## Checks
+Never expose MongoDB, Resend, Stripe, or Gemini credentials in client code or `NEXT_PUBLIC_` variables. In Resend testing mode, `onboarding@resend.dev` can only deliver to the email address associated with the Resend account; use a verified sender domain for other recipients.
+
+## Checks and production build
+
+Run from `server/`:
 
 ```bash
 npm run typecheck
 npm test
 npm run build
+npm start
 ```
+
+`npm run build` compiles TypeScript to `dist/`; `npm start` runs that output. The funding integration test in `npm test` requires a local MongoDB binary and `MONGOD_BINARY` pointing to it. Individual suites can be run with scripts such as `npm run test:chat`, `npm run test:chat-safety`, `npm run test:contact`, and `npm run test:funding-stats`.
+
+## Render deployment
+
+The root `render.yaml` defines a Node web service with `server/` as its root directory, build command `npm install && npm run build`, start command `npm start`, and `/` health check.
+
+1. Create or connect the Render service using the repository's `render.yaml` blueprint.
+2. Configure the required environment variables in the Render service settings. Set `BETTER_AUTH_URL` to the production client origin and include that same origin in `CLIENT_ORIGIN`.
+3. Configure MongoDB Atlas network access for Render and use the correct database name.
+4. For funding, configure the Stripe webhook endpoint at `/api/v1/fundings/webhook` with its signing secret. Configure Resend and Gemini values if those features are enabled.
+5. Deploy and check the service health endpoint and client-to-API requests.

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -25,7 +26,7 @@ export default function DonationRequestDetails({ id }: { id: string }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${id}`, {
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${id}`, {
         credentials: "include", cache: "no-store", signal,
       });
       const body = await response.json();
@@ -57,7 +58,7 @@ export default function DonationRequestDetails({ id }: { id: string }) {
     setConfirming(true);
     setConfirmError(null);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${id}/donate`, {
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${id}/donate`, {
         method: "POST", credentials: "include",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ donorPhone: donorPhone.trim(), sharePhone: phoneSharingConfirmed }),

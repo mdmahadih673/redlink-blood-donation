@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -93,7 +94,7 @@ export default function AdminLayoutClient({
       if (showLoading) setNotificationsLoading(true);
       setNotificationsError(null);
       try {
-        const response = await fetch(`${api}/api/v1/admin/notifications?limit=8`, {
+        const response = await apiFetch(`${api}/api/v1/admin/notifications?limit=8`, {
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,
@@ -132,7 +133,7 @@ export default function AdminLayoutClient({
     setMarkingAllRead(true);
     setNotificationsError(null);
     try {
-      const response = await fetch(`${api}/api/v1/admin/notifications/read-all`, {
+      const response = await apiFetch(`${api}/api/v1/admin/notifications/read-all`, {
         method: "PATCH",
         credentials: "include",
       });
@@ -159,7 +160,7 @@ export default function AdminLayoutClient({
   const openAdminNotification = async (notification: AdminNotification) => {
     try {
       if (!notification.readAt) {
-        const response = await fetch(
+        const response = await apiFetch(
           `${api}/api/v1/admin/notifications/${notification.id}/read`,
           { method: "PATCH", credentials: "include" },
         );

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -68,10 +69,10 @@ export function DonorDashboardOverview({ name }: { name: string }) {
     setError(null);
     try {
       const [recentResponse, countResponse, completedResponse, profileResponse] = await Promise.all([
-        fetch(`${api}/api/v1/donation-requests?page=1&limit=3`, { credentials: "include", cache: "no-store", signal }),
-        fetch(`${api}/api/v1/donation-requests?page=1&limit=1`, { credentials: "include", cache: "no-store", signal }),
-        fetch(`${api}/api/v1/donation-requests/my-donations?page=1&limit=1&status=done`, { credentials: "include", cache: "no-store", signal }),
-        fetch(`${api}/api/v1/users/me`, { credentials: "include", cache: "no-store", signal }),
+        apiFetch(`${api}/api/v1/donation-requests?page=1&limit=3`, { credentials: "include", cache: "no-store", signal }),
+        apiFetch(`${api}/api/v1/donation-requests?page=1&limit=1`, { credentials: "include", cache: "no-store", signal }),
+        apiFetch(`${api}/api/v1/donation-requests/my-donations?page=1&limit=1&status=done`, { credentials: "include", cache: "no-store", signal }),
+        apiFetch(`${api}/api/v1/users/me`, { credentials: "include", cache: "no-store", signal }),
       ]);
       const [recent, count, completed, profile] = await Promise.all([recentResponse.json(), countResponse.json(), completedResponse.json(), profileResponse.json()]);
       if (!recentResponse.ok || !countResponse.ok || !completedResponse.ok || !profileResponse.ok) throw new Error(recent.message || "Unable to load your donor overview.");
@@ -172,7 +173,7 @@ export function MyDonationRequestsPage() {
     if (status) params.set("status", status);
     if (search.trim()) params.set("search", search.trim());
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests?${params}`, { credentials: "include", cache: "no-store", signal });
+      const response = await apiFetch(`${api}/api/v1/donation-requests?${params}`, { credentials: "include", cache: "no-store", signal });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load your requests.");
       if (!signal?.aborted) setData(body as RequestsResponse);
@@ -190,7 +191,7 @@ export function MyDonationRequestsPage() {
   async function changeStatus(request: RequestItem, next: "done" | "canceled") {
     setWorkingId(request.id);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${encodeURIComponent(request.id)}/status`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }) });
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${encodeURIComponent(request.id)}/status`, { method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ status: next }) });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to update request status.");
       toast.success(next === "done" ? "Donation marked complete." : "Donation canceled.");
@@ -203,7 +204,7 @@ export function MyDonationRequestsPage() {
     if (!window.confirm(`Delete the request for ${request.recipientName}?`)) return;
     setWorkingId(request.id);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${encodeURIComponent(request.id)}`, { method: "DELETE", credentials: "include" });
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${encodeURIComponent(request.id)}`, { method: "DELETE", credentials: "include" });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to delete request.");
       toast.success("Donation request deleted.");
@@ -218,7 +219,7 @@ export function MyDonationRequestsPage() {
     if (!editTarget || !editDraft) return;
     setWorkingId(editTarget.id);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${encodeURIComponent(editTarget.id)}`, {
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${encodeURIComponent(editTarget.id)}`, {
         method: "PATCH", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(editDraft),
       });
       const body = await response.json();
@@ -268,7 +269,7 @@ export function MyDonationsPage() {
   const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true); setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/my-donations?page=${page}&limit=5`, { credentials: "include", cache: "no-store", signal });
+      const response = await apiFetch(`${api}/api/v1/donation-requests/my-donations?page=${page}&limit=5`, { credentials: "include", cache: "no-store", signal });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Unable to load donations.");
       if (!signal?.aborted) setData(body as DonationResponse);
@@ -319,7 +320,7 @@ export function CreateDonationRequestPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests`, {
+      const response = await apiFetch(`${api}/api/v1/donation-requests`, {
         method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form),
       });
       const body = await response.json();

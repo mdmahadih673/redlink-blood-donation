@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -73,7 +74,7 @@ export default function FundingPage({
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${api}/api/v1/fundings?page=${page}&limit=5${mine ? "&mine=true" : ""}`,
           {
             credentials: "include",
@@ -115,7 +116,7 @@ export default function FundingPage({
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);
-    fetch(`${api}/api/v1/fundings/mine/${encodeURIComponent(detailsId)}`, {
+    apiFetch(`${api}/api/v1/fundings/mine/${encodeURIComponent(detailsId)}`, {
       credentials: "include",
       cache: "no-store",
       signal: controller.signal,
@@ -147,7 +148,7 @@ export default function FundingPage({
     setSubmitting(true);
     try {
       requestId.current ??= crypto.randomUUID();
-      const response = await fetch(
+      const response = await apiFetch(
         `${api}/api/v1/fundings/create-checkout-session`,
         {
           method: "POST",

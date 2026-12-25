@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
@@ -29,7 +30,7 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`${api}/api/v1/fundings/checkout/${encodeURIComponent(sessionId!)}`, {
+        const response = await apiFetch(`${api}/api/v1/fundings/checkout/${encodeURIComponent(sessionId!)}`, {
           credentials: "include", cache: "no-store", signal: controller.signal,
         });
         const body = await response.json();

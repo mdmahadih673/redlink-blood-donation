@@ -6,6 +6,7 @@ import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "l
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
 import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import { authClient } from "@/lib/auth-client";
+import { apiFetch } from "@/lib/api-client";
 
 const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
@@ -138,7 +139,7 @@ export default function DonorsDirectory() {
     setContacting(true);
     setContactError(null);
     try {
-      const response = await fetch(`${api}/api/v1/messages/conversations`, {
+      const response = await apiFetch(`${api}/api/v1/messages/conversations`, {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

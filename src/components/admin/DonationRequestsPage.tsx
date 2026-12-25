@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -130,7 +131,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       if (search.trim()) query.set("search", search.trim());
       if (status) query.set("status", status);
       if (bloodGroup) query.set("bloodGroup", bloodGroup);
-      const response = await fetch(`${endpoint}?${query}`, {
+      const response = await apiFetch(`${endpoint}?${query}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -150,8 +151,8 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     if (!volunteer) return;
     try {
       const responses = await Promise.all([
-        fetch(`${endpoint}?page=1&limit=1&status=pending`, { credentials: "include", cache: "no-store" }),
-        fetch(`${endpoint}?page=1&limit=1&status=inprogress`, { credentials: "include", cache: "no-store" }),
+        apiFetch(`${endpoint}?page=1&limit=1&status=pending`, { credentials: "include", cache: "no-store" }),
+        apiFetch(`${endpoint}?page=1&limit=1&status=inprogress`, { credentials: "include", cache: "no-store" }),
       ]);
       const bodies = await Promise.all(responses.map(async (response) => {
         const body = await response.json().catch(() => ({}));
@@ -189,7 +190,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     setDetailsLoading(true);
     setDetails(request);
     try {
-      const response = await fetch(`${endpoint}/${request.id}`, {
+      const response = await apiFetch(`${endpoint}/${request.id}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -215,7 +216,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     setSavingEdit(true);
     setEditError(null);
     try {
-      const response = await fetch(`${api}/api/v1/donation-requests/${details.id}`, {
+      const response = await apiFetch(`${api}/api/v1/donation-requests/${details.id}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -240,7 +241,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     if (!next) return;
     setBusyId(request.id);
     try {
-      const response = await fetch(`${endpoint}/${request.id}/status`, {
+      const response = await apiFetch(`${endpoint}/${request.id}/status`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
@@ -263,7 +264,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const response = await fetch(`${api}/api/v1/admin/donation-requests/${deleteTarget.id}`, {
+      const response = await apiFetch(`${api}/api/v1/admin/donation-requests/${deleteTarget.id}`, {
         method: "DELETE",
         credentials: "include",
       });

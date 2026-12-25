@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -56,7 +57,7 @@ export default function Page() {
   const loadProfile = useCallback(
     async (userId: string): Promise<Profile | null> => {
       try {
-        const response = await fetch(
+        const response = await apiFetch(
           `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/v1/users/me`,
           {
             method: "GET",
@@ -165,7 +166,7 @@ export default function Page() {
     if (!draft || !changed || !valid || !sessionUserId) return;
     setSaving(true);
     try {
-      const { error } = await fetch(
+      const { error } = await apiFetch(
         `${process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000"}/api/v1/users/me`,
         {
           method: "PATCH",

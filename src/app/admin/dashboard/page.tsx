@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -63,7 +64,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/admin/dashboard`, {
+      const response = await apiFetch(`${api}/api/v1/admin/dashboard`, {
         credentials: "include",
         cache: "no-store",
       });

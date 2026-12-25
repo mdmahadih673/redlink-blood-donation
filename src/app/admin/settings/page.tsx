@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useEffect, useState } from "react";
 import { BellRing, LockKeyhole, Palette, Save } from "lucide-react";
@@ -34,7 +35,7 @@ export default function Page() {
       setLoading(true);
       setError(null);
       try {
-        const response = await fetch(`${api}/api/v1/admin/notification-settings`, {
+        const response = await apiFetch(`${api}/api/v1/admin/notification-settings`, {
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,
@@ -76,7 +77,7 @@ export default function Page() {
     setError(null);
     setSaved(false);
     try {
-      const response = await fetch(`${api}/api/v1/admin/notification-settings`, {
+      const response = await apiFetch(`${api}/api/v1/admin/notification-settings`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

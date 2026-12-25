@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -35,7 +36,7 @@ export default function DashboardNotifications() {
     if (showLoading) setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/notifications?limit=8`, {
+      const response = await apiFetch(`${api}/api/v1/notifications?limit=8`, {
         credentials: "include",
         cache: "no-store",
         signal,
@@ -71,7 +72,7 @@ export default function DashboardNotifications() {
     setMarking(true);
     setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/notifications/read-all`, {
+      const response = await apiFetch(`${api}/api/v1/notifications/read-all`, {
         method: "PATCH",
         credentials: "include",
       });
@@ -90,7 +91,7 @@ export default function DashboardNotifications() {
   async function openNotification(item: DashboardNotification) {
     if (!item.readAt) {
       try {
-        const response = await fetch(`${api}/api/v1/notifications/${item.id}/read`, {
+        const response = await apiFetch(`${api}/api/v1/notifications/${item.id}/read`, {
           method: "PATCH",
           credentials: "include",
         });

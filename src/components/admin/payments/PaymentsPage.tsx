@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -86,7 +87,7 @@ export default function PaymentsPage() {
           });
           if (search.trim()) query.set("search", search.trim());
           if (status) query.set("status", status);
-          const response = await fetch(
+          const response = await apiFetch(
             `${api}/api/v1/admin/payments?${query}`,
             {
               credentials: "include",
@@ -123,7 +124,7 @@ export default function PaymentsPage() {
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);
-    fetch(`${api}/api/v1/admin/payments/${encodeURIComponent(selectedId)}`, {
+    apiFetch(`${api}/api/v1/admin/payments/${encodeURIComponent(selectedId)}`, {
       credentials: "include",
       cache: "no-store",
       signal: controller.signal,

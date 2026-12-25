@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -83,7 +84,7 @@ export default function UserManagementPage() {
       }
 
       const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-      const response = await fetch(`${api}/api/v1/admin/users?${params}`, {
+      const response = await apiFetch(`${api}/api/v1/admin/users?${params}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -120,7 +121,7 @@ export default function UserManagementPage() {
 
     try {
       const api = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
-      const response = await fetch(
+      const response = await apiFetch(
         `${api}/api/v1/admin/users/${user.id}/role`,
         {
           method: "PATCH",

@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -97,7 +98,7 @@ export default function AdminUsersPage() {
       if (search.trim()) q.set("search", search.trim());
       if (status) q.set("status", status);
       if (role) q.set("role", role);
-      const r = await fetch(`${api}/api/v1/admin/users?${q}`, {
+      const r = await apiFetch(`${api}/api/v1/admin/users?${q}`, {
         credentials: "include",
         cache: "no-store",
       });
@@ -124,7 +125,7 @@ export default function AdminUsersPage() {
   ) => {
     setBusyId(user.id);
     try {
-      const r = await fetch(`${api}/api/v1/admin/users/${user.id}/${field}`, {
+      const r = await apiFetch(`${api}/api/v1/admin/users/${user.id}/${field}`, {
         method: "PATCH",
         credentials: "include",
         headers: { "Content-Type": "application/json" },

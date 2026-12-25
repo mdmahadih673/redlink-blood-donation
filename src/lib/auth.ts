@@ -2,12 +2,25 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { jwt } from "better-auth/plugins";
 import { isDemoEmail } from "./demo-accounts.mjs";
+
+const authBaseURL = new URL(
+  (
+    process.env.BETTER_AUTH_URL ||
+    process.env.NEXT_AUTH_URL ||
+    process.env.CLIENT_ORIGIN ||
+    "http://localhost:3000"
+  )
+    .split(",")[0]
+    .trim(),
+).origin;
 
 const client = new MongoClient(process.env.MONGODB_URL as string);
 const db = client.db(process.env.MONGODB_NAME as string);
 
 export const auth = betterAuth({
+  baseURL: authBaseURL,
   emailAndPassword: {
     enabled: true,
   },
@@ -21,6 +34,19 @@ export const auth = betterAuth({
     client,
     usePlural: true,
   }),
+  plugins: [
+    jwt({
+      schema: {
+        jwks: { modelName: "jwk" },
+      },
+      jwt: {
+        issuer: authBaseURL,
+        audience: authBaseURL,
+        expirationTime: "15m",
+        definePayload: ({ user }) => ({ role: user.role }),
+      },
+    }),
+  ],
   user: {
     additionalFields: {
       role: {

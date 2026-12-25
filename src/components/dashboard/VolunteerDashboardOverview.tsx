@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -45,7 +46,7 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
         "page=1&limit=1&status=done",
       ];
       const responses = await Promise.all(queries.map((query) =>
-        fetch(`${api}/api/v1/donation-requests?${query}`, {
+        apiFetch(`${api}/api/v1/donation-requests?${query}`, {
           credentials: "include",
           cache: "no-store",
           signal,

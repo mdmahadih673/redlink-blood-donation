@@ -1,4 +1,5 @@
 "use client";
+import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -63,7 +64,7 @@ export default function MessagesPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`${api}/api/v1/messages/conversations`, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(`${api}/api/v1/messages/conversations`, { credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load inbox."));
       setConversations(body.conversations as ConversationSummary[]);
@@ -85,7 +86,7 @@ export default function MessagesPage() {
   const refreshLatestMessages = useCallback(async (conversationId: string, appendLatest = false, throughPage = 1) => {
     const pages = appendLatest ? [1] : Array.from({ length: throughPage }, (_, index) => index + 1);
     const results = await Promise.all(pages.map(async (page) => {
-      const response = await fetch(`${api}/api/v1/messages/conversations/${conversationId}/messages?page=${page}&limit=5`, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(`${api}/api/v1/messages/conversations/${conversationId}/messages?page=${page}&limit=5`, { credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load messages."));
       return body as ConversationMessagesResponse;
@@ -118,7 +119,7 @@ export default function MessagesPage() {
     if (!selectedId) return;
     const nextPage = messagePage + 1;
     try {
-      const response = await fetch(`${api}/api/v1/messages/conversations/${selectedId}/messages?page=${nextPage}&limit=5`, { credentials: "include", cache: "no-store" });
+      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/messages?page=${nextPage}&limit=5`, { credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load older messages."));
       const older = (body as ConversationMessagesResponse).messages;
@@ -136,7 +137,7 @@ export default function MessagesPage() {
     setSending(true);
     setMessageErrorText(null);
     try {
-      const response = await fetch(`${api}/api/v1/messages/conversations/${selectedId}/messages`, {
+      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/messages`, {
         method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: draft }),
       });
       const body = await response.json();
@@ -157,7 +158,7 @@ export default function MessagesPage() {
     setActionBusy(true);
     setActionError(null);
     try {
-      const response = await fetch(`${api}/api/v1/messages/conversations/${selectedId}/${action === "report" ? "report" : "block"}`, {
+      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/${action === "report" ? "report" : "block"}`, {
         method: action === "unblock" ? "DELETE" : "POST", credentials: "include", headers: action === "report" ? { "Content-Type": "application/json" } : undefined,
         ...(action === "report" ? { body: JSON.stringify({ reason: reportReason }) } : {}),
       });

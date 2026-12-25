@@ -144,7 +144,7 @@ button:enabled,
 a.redlink-liquid-button {
   isolation: isolate;
   transition-property: translate, scale, color, background-color, border-color, box-shadow, opacity;
-  transition-duration: 750ms;
+  transition-duration: 300ms;
   transition-timing-function: cubic-bezier(0.42, 0, 0.18, 1);
 }
 
@@ -162,7 +162,7 @@ a.redlink-liquid-button::before {
   clip-path: circle(0% at 50% 92%);
   content: "";
   pointer-events: none;
-  transition: clip-path 750ms cubic-bezier(0.42, 0, 0.18, 1);
+  transition: clip-path 300ms cubic-bezier(0.42, 0, 0.18, 1);
 }
 
 button:enabled::after,
@@ -194,14 +194,14 @@ button:enabled:focus-visible::before,
 a.redlink-liquid-button:hover::before,
 a.redlink-liquid-button:focus-visible::before {
   clip-path: circle(150% at 50% 92%);
-  transition-delay: 750ms;
+  transition-delay: 0ms;
 }
 
 button:enabled:hover::after,
 button:enabled:focus-visible::after,
 a.redlink-liquid-button:hover::after,
 a.redlink-liquid-button:focus-visible::after {
-  animation: redlink-button-droplet 750ms cubic-bezier(0.42, 0, 0.18, 1) both;
+  animation: redlink-button-droplet 300ms cubic-bezier(0.42, 0, 0.18, 1) both;
 }
 
 button:enabled:active,
@@ -219,7 +219,7 @@ a.redlink-liquid-button:active::before {
 
 button:enabled:active::after,
 a.redlink-liquid-button:active::after {
-  animation: redlink-button-droplet 750ms cubic-bezier(0.42, 0, 0.18, 1) both;
+  animation: redlink-button-droplet 300ms cubic-bezier(0.42, 0, 0.18, 1) both;
 }
 
 @keyframes redlink-button-droplet {

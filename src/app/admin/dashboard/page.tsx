@@ -37,7 +37,7 @@ const cards = [
     money: false,
   },
   {
-    label: "Total funding",
+    label: "Total funding (USD)",
     key: "totalFunding",
     note: "Recorded contributions",
     icon: CircleDollarSign,
@@ -151,11 +151,12 @@ export default function AdminDashboardPage() {
               <div className="mt-1 h-8 w-24 animate-pulse rounded bg-slate-100" />
             ) : (
               <CountUp
-                to={stats?.[key] ?? 0}
+                to={money ? (stats?.[key] ?? 0) / 100 : (stats?.[key] ?? 0)}
                 duration={1.1}
                 startWhen={!loading}
                 separator=","
-                prefix={money ? "৳" : ""}
+                prefix={money ? "$" : ""}
+                decimals={money ? 2 : 0}
                 className="mt-1 block text-2xl font-bold tracking-tight"
               />
             )}

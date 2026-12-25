@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Droplet, Info, LoaderCircle, MapPin, MessageCircle, Search, X } from "lucide-react";
 import { BLOOD_GROUPS, type PublicDonor, type PublicDonorsResponse } from "@/types/donor";
@@ -14,6 +14,7 @@ export default function DonorsDirectory() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const sharedDonorId = searchParams.get("donorId");
   const { data: session } = authClient.useSession();
   const initialQuery = searchParams.get("q") ?? "";
   const initialDistrict = searchParams.get("district") ?? "";
@@ -37,11 +38,45 @@ export default function DonorsDirectory() {
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
+  const [profileLookupStatus, setProfileLookupStatus] = useState<"idle" | "loading" | "unavailable">("idle");
   const [contacting, setContacting] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
 
   const queryFromUrl = searchParams.get("q") ?? "";
   const searchParamsString = searchParams.toString();
+
+  useEffect(() => {
+    if (!sharedDonorId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setSelectedDonor(null);
+      setProfileLookupStatus("idle");
+      return;
+    }
+    if (selectedDonor?.id === sharedDonorId) return;
+
+    const controller = new AbortController();
+    setSelectedDonor(null);
+    setProfileLookupStatus("loading");
+    void (async () => {
+      try {
+        const response = await fetch(`${api}/api/v1/users/search/${encodeURIComponent(sharedDonorId)}`, {
+          credentials: "omit",
+          cache: "no-store",
+          signal: controller.signal,
+        });
+        if (!response.ok) throw new Error("Donor profile not available");
+        const donor = await response.json() as PublicDonor;
+        if (!controller.signal.aborted) {
+          setSelectedDonor(donor);
+          setProfileLookupStatus("idle");
+        }
+      } catch {
+        if (!controller.signal.aborted) setProfileLookupStatus("unavailable");
+      }
+    })();
+
+    return () => controller.abort();
+  }, [sharedDonorId, selectedDonor?.id]);
 
   useEffect(() => {
     const params = new URLSearchParams(searchParamsString);
@@ -121,15 +156,6 @@ export default function DonorsDirectory() {
   }
 
   useEffect(() => {
-    if (!selectedDonor) return;
-    const closeOnEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSelectedDonor(null);
-    };
-    window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
-  }, [selectedDonor]);
-
-  useEffect(() => {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
@@ -167,6 +193,30 @@ export default function DonorsDirectory() {
   const districtUpazilas = district ? DISTRICT_UPAZILAS[district] ?? [] : [];
   const hasFilters = Boolean(search || bloodGroup || district || upazila || availability);
   const clearFilters = () => { setSearch(""); setBloodGroup(""); setDistrict(""); setUpazila(""); setAvailability(""); setPage(1); };
+  const openDonorDetails = (donor: PublicDonor) => {
+    setContactError(null);
+    setProfileLookupStatus("idle");
+    setSelectedDonor(donor);
+    const params = new URLSearchParams(searchParamsString);
+    params.set("donorId", donor.id);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
+  };
+  const closeDonorDetails = useCallback(() => {
+    setSelectedDonor(null);
+    setContactError(null);
+    if (!sharedDonorId) return;
+    const params = new URLSearchParams(searchParamsString);
+    params.delete("donorId");
+    router.replace(`${pathname}${params.size ? `?${params.toString()}` : ""}`, { scroll: false });
+  }, [pathname, router, searchParamsString, sharedDonorId]);
+  useEffect(() => {
+    if (!selectedDonor) return;
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") closeDonorDetails();
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [closeDonorDetails, selectedDonor]);
 
   return (
     <main className="min-h-screen bg-[#F7F8FA] px-4 py-8 text-[#0F172A] sm:px-6">
@@ -174,6 +224,8 @@ export default function DonorsDirectory() {
         <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#DC2626]">RedLink community</p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Find blood donors</h1>
         <p className="mt-2 text-sm text-slate-600">Browse active donors and their donation availability.</p>
+        {profileLookupStatus === "loading" && <p role="status" className="mt-3 text-sm text-slate-500">Loading donor profile…</p>}
+        {profileLookupStatus === "unavailable" && <p role="status" className="mt-3 text-sm text-slate-500">Donor profile: Not available.</p>}
 
         <div className="mt-6 flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3 xl:flex-row xl:items-center">
           <div
@@ -285,7 +337,7 @@ export default function DonorsDirectory() {
                   <button
                     type="button"
                     aria-label={`View public details for ${donor.name}`}
-                    onClick={() => setSelectedDonor(donor)}
+                    onClick={() => openDonorDetails(donor)}
                     className="mt-4 flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 transition hover:border-red-200 hover:bg-[#FEF2F2] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
                   >
                     <Info aria-hidden="true" className="h-4 w-4" /> Donor details
@@ -304,7 +356,7 @@ export default function DonorsDirectory() {
         )}
       </div>
       {selectedDonor && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setSelectedDonor(null); }}>
+        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-slate-950/45 p-0 backdrop-blur-[2px] sm:items-center sm:p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) closeDonorDetails(); }}>
           <section
             role="dialog"
             aria-modal="true"
@@ -324,7 +376,7 @@ export default function DonorsDirectory() {
                   <h2 id="donor-details-title" className="mt-1 truncate text-xl font-bold text-slate-900">{selectedDonor.name}</h2>
                 </div>
               </div>
-              <button type="button" aria-label="Close donor details" onClick={() => setSelectedDonor(null)} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"><X className="h-4 w-4" /></button>
+              <button type="button" aria-label="Close donor details" onClick={closeDonorDetails} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"><X className="h-4 w-4" /></button>
             </div>
             <dl className="mt-6 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl bg-slate-50 p-3.5"><dt className="text-xs font-medium text-slate-500">Blood group</dt><dd className="mt-1 font-semibold text-slate-900">{selectedDonor.bloodGroup ?? "Not provided"}</dd></div>

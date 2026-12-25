@@ -2,6 +2,7 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
+import { isDemoEmail } from "./demo-accounts.mjs";
 
 const client = new MongoClient(process.env.MONGODB_URL as string);
 const db = client.db(process.env.MONGODB_NAME as string);
@@ -79,6 +80,15 @@ export const auth = betterAuth({
     },
   },
   databaseHooks: {
+    user: {
+      create: {
+        before: async (user) => {
+          if (process.env.NODE_ENV !== "development" && isDemoEmail(user.email)) {
+            throw new APIError("FORBIDDEN", { message: "Demo accounts are unavailable" });
+          }
+        },
+      },
+    },
     session: {
       create: {
         before: async (session) => {
@@ -87,8 +97,11 @@ export const auth = betterAuth({
             ? [{ _id: new ObjectId(userId) }, { id: userId }]
             : [{ id: userId }];
           const user = await db
-            .collection<{ id?: string; status?: string }>("users")
+            .collection<{ id?: string; status?: string; email?: string }>("users")
             .findOne({ $or: filters });
+          if (process.env.NODE_ENV !== "development" && isDemoEmail(user?.email)) {
+            throw new APIError("FORBIDDEN", { message: "Demo accounts are unavailable" });
+          }
           if (user?.status === "blocked") {
             throw new APIError("FORBIDDEN", {
               message: "Your account has been blocked",

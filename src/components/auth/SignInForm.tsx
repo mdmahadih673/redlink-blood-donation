@@ -21,7 +21,32 @@ export function SignInForm() {
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [demoRole, setDemoRole] = useState<"admin" | "volunteer" | "donor" | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const handleDemoLogin = async (role: "admin" | "volunteer" | "donor") => {
+    if (demoRole || isSubmitting) return;
+    setDemoRole(role);
+    setErrorMessage(null);
+    try {
+      const response = await fetch("/api/demo-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role }),
+        credentials: "same-origin",
+      });
+      if (!response.ok) throw new Error("Demo login failed. Please check the demo account setup.");
+      toast.success("Signed in successfully");
+      router.push(role === "admin" ? "/admin/dashboard" : "/dashboard");
+      router.refresh();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "Unable to connect to the server.";
+      setErrorMessage(message);
+      toast.error(message);
+    } finally {
+      setDemoRole(null);
+    }
+  };
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -194,7 +219,7 @@ export function SignInForm() {
             <motion.div variants={authFieldVariants}>
               <motion.button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={isSubmitting || demoRole !== null}
                 whileHover={
                   isSubmitting ? undefined : authButtonMotion.whileHover
                 }
@@ -233,6 +258,26 @@ export function SignInForm() {
               </motion.button>
             </motion.div>
           </form>
+
+          {process.env.NODE_ENV === "development" && (
+            <div className="mt-6 border-t border-[#E2E8F0] pt-5">
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-[#64748B]">Development demo login</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(["admin", "volunteer", "donor"] as const).map((role) => (
+                  <button
+                    key={role}
+                    type="button"
+                    disabled={isSubmitting || demoRole !== null}
+                    onClick={() => void handleDemoLogin(role)}
+                    className="inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-2 text-sm font-semibold text-[#B91C1C] capitalize transition-colors hover:bg-[#FEE2E2] disabled:cursor-not-allowed disabled:opacity-70"
+                  >
+                    {demoRole === role && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                    {demoRole === role ? "Signing in…" : `Login as ${role}`}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Bottom Sign Up Link */}
           <motion.p

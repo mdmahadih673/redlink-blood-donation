@@ -68,6 +68,11 @@ export const requireAuth = async (
       return;
     }
 
+    if (process.env.NODE_ENV !== "development" && /^(admin|volunteer|donor)\.demo@redlink\.test$/i.test(user.email)) {
+      res.status(403).json({ success: false, message: "Demo accounts are unavailable" });
+      return;
+    }
+
     if (user.status === "blocked") {
       res.status(403).json({
         success: false,

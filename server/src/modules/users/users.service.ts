@@ -15,6 +15,18 @@ function exactLocation(value: string) {
   };
 }
 
+function toPublicDonor({ id, _id, name, image, bloodGroup, district, upazila, donationAvailability }: User & { _id: ObjectId }) {
+  return {
+    id: id ?? _id.toString(),
+    name,
+    image: image ?? null,
+    bloodGroup,
+    district,
+    upazila,
+    donationAvailability: donationAvailability ?? true,
+  };
+}
+
 export async function searchPublicDonors(query: DonorSearchQuery) {
   const filter: Filter<User> = {
     role: "donor",
@@ -55,15 +67,7 @@ export async function searchPublicDonors(query: DonorSearchQuery) {
     userSchema.countDocuments(filter),
   ]);
   return {
-    donors: donors.map(({ id, _id, name, image, bloodGroup, district, upazila, donationAvailability }) => ({
-      id: id ?? _id.toString(),
-      name,
-      image: image ?? null,
-      bloodGroup,
-      district,
-      upazila,
-      donationAvailability: donationAvailability ?? true,
-    })),
+      donors: donors.map(toPublicDonor),
     pagination: {
       page: query.page,
       limit: query.limit,
@@ -109,6 +113,25 @@ function userIdFilter(userId: string): Filter<User> {
     filters.unshift({ _id: new ObjectId(userId) } as Filter<User>);
   }
   return { $or: filters };
+}
+
+export async function loadPublicDonorById(id: string) {
+  const donor = await userSchema.findOne(
+    { ...userIdFilter(id), role: "donor", status: "active" },
+    {
+      projection: {
+        id: 1,
+        _id: 1,
+        name: 1,
+        image: 1,
+        bloodGroup: 1,
+        district: 1,
+        upazila: 1,
+        donationAvailability: 1,
+      },
+    },
+  );
+  return donor ? toPublicDonor(donor) : null;
 }
 
 export async function updateOwnUserProfile(

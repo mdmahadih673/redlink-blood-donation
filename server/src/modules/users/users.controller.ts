@@ -1,11 +1,13 @@
 import { Request, Response } from "express";
 import {
   donorSearchQuerySchema,
+  publicDonorIdSchema,
   updateOwnProfileSchema,
   usersQuerySchema,
 } from "./users.model.js";
 import {
   loadUsers,
+  loadPublicDonorById,
   searchPublicDonors,
   updateOwnUserProfile,
 } from "./users.service.js";
@@ -48,6 +50,26 @@ const searchDonors = async (req: Request, res: Response) => {
   } catch (error) {
     console.error("Failed to search donors:", error);
     res.status(500).json({ message: "Failed to search donors" });
+  }
+};
+
+const getPublicDonor = async (req: Request, res: Response) => {
+  const parsed = publicDonorIdSchema.safeParse(req.params.id);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid donor ID" });
+    return;
+  }
+
+  try {
+    const donor = await loadPublicDonorById(parsed.data);
+    if (!donor) {
+      res.status(404).json({ message: "Donor profile not available" });
+      return;
+    }
+    res.status(200).json(donor);
+  } catch (error) {
+    console.error("Failed to load public donor:", error);
+    res.status(500).json({ message: "Failed to load donor profile" });
   }
 };
 
@@ -140,4 +162,4 @@ const updateOwnProfile = async (req: Request, res: Response) => {
   }
 };
 
-export default { allUsers, searchDonors, getOwnProfile, updateOwnProfile };
+export default { allUsers, searchDonors, getPublicDonor, getOwnProfile, updateOwnProfile };

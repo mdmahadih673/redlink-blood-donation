@@ -40,6 +40,8 @@ export const donorSearchQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(10),
 });
 
+export const publicDonorIdSchema = z.string().trim().min(1).max(100);
+
 export const usersQuerySchema = z.object({
   status: z.enum(["active", "blocked"]).optional(),
   page: z.coerce.number().int().min(1).default(1),

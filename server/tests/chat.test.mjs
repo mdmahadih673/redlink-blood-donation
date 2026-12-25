@@ -40,7 +40,7 @@ test("public chat endpoint rejects invalid messages and untrusted history roles"
   assert.equal(invalidHistory.status, 400);
 });
 
-test("valid chat requests with bounded context reach the configured service", async () => {
+test("valid chat requests return provider failures through the SSE stream", async () => {
   const response = await fetch(url, {
     method: "POST",
     headers: { "content-type": "application/json" },
@@ -49,11 +49,11 @@ test("valid chat requests with bounded context reach the configured service", as
       history: [{ role: "user", content: "I am planning to donate." }],
     }),
   });
-  assert.equal(response.status, 503);
-  assert.deepEqual(await response.json(), {
-    success: false,
-    message: "Chat is temporarily unavailable.",
-  });
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("content-type"), /text\/event-stream/);
+  const stream = await response.text();
+  assert.match(stream, /event: error/);
+  assert.match(stream, /"message":"The assistant service failed/);
 });
 
 test("chat endpoint applies a per-IP request limit", async () => {

@@ -78,3 +78,7 @@ The root `render.yaml` defines a Node web service with `server/` as its root dir
 3. Configure MongoDB Atlas network access for Render and use the correct database name.
 4. For funding, configure the Stripe webhook endpoint at `/api/v1/fundings/webhook` with its signing secret. Configure Resend and Gemini values if those features are enabled.
 5. Deploy and check the service health endpoint and client-to-API requests.
+
+## Current production deployment
+
+The production API is also deployed at [redlinkserver.vercel.app](https://redlinkserver.vercel.app/). The Vercel project is `redlink_server`; configure its project root as `server/`, use the Node.js runtime, and set the build command to `npm run build`. Set the server environment variables from the table above in the Vercel project settings. The live health route and public donation-request API were verified to return HTTP 200, and a client-origin CORS preflight returned HTTP 204. The production Stripe webhook and external email/Gemini provider deliveries were not exercised as part of this audit.

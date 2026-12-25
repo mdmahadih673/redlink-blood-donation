@@ -134,6 +134,7 @@ test(
     const authPort = await listen(authServer);
     const authUrl = `http://127.0.0.1:${authPort}`;
     Object.assign(process.env, {
+      NODE_ENV: "test",
       MONGODB_URL: uri,
       MONGODB_NAME: "redlink_funding_test",
       BETTER_AUTH_URL: authUrl,

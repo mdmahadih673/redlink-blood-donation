@@ -8,6 +8,7 @@ import { LoaderCircle, Search, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { UserRole, UserStatus } from "@/types/user";
 import { isEmailSearch } from "@/lib/query-string";
+import { buildAdminUsersQuery, normalizeAdminUserStatus } from "@/lib/admin-user-query.mjs";
 
 interface AdminUser {
   id: string;
@@ -40,6 +41,7 @@ export default function UserManagementPage() {
   const [data, setData] = useState<UserPage | null>(null);
   const initialQuery = searchParams.get("q") ?? "";
   const [query, setQuery] = useState(isEmailSearch(initialQuery) ? "" : initialQuery);
+  const [status, setStatus] = useState<UserStatus | "">(normalizeAdminUserStatus(searchParams.get("status")));
   const queryRef = useRef(query);
   useEffect(() => { queryRef.current = query; }, [query]);
   const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
@@ -53,6 +55,7 @@ export default function UserManagementPage() {
       // Restore the search and page after refresh or browser history navigation.
       const nextQuery = params.get("q") ?? "";
       if (!isEmailSearch(queryRef.current) || (nextQuery && !isEmailSearch(nextQuery))) setQuery(isEmailSearch(nextQuery) ? "" : nextQuery);
+      setStatus(normalizeAdminUserStatus(params.get("status")));
       setPage(Number.isInteger(nextPage) && nextPage > 0 ? nextPage : 1);
     }, 0);
     return () => window.clearTimeout(timer);
@@ -63,26 +66,26 @@ export default function UserManagementPage() {
       const params = new URLSearchParams(queryString);
       if (query.trim() && !isEmailSearch(query)) params.set("q", query.trim());
       else params.delete("q");
+      if (status) params.set("status", status);
+      else params.delete("status");
       if (page > 1) params.set("page", String(page));
       else params.delete("page");
       const next = params.toString();
       if (next !== queryString) router.replace(`${pathname}${next ? `?${next}` : ""}`, { scroll: false });
     }, query ? 300 : 0);
     return () => window.clearTimeout(timer);
-  }, [page, pathname, query, queryString, router]);
+  }, [page, pathname, query, queryString, router, status]);
 
   const load = useCallback(async () => {
     setLoading(true);
 
     try {
-      const params = new URLSearchParams({
-        page: String(page),
-        limit: "5",
+      const params = buildAdminUsersQuery({
+        page,
+        limit: 5,
+        search: query,
+        status,
       });
-
-      if (query.trim()) {
-        params.set("search", query.trim());
-      }
 
       const api = API_BASE_URL;
       const response = await apiFetch(`${api}/api/v1/admin/users?${params}`, {
@@ -103,7 +106,7 @@ export default function UserManagementPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, query]);
+  }, [page, query, status]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -148,6 +151,29 @@ export default function UserManagementPage() {
     }
   };
 
+  const changeStatus = async (user: AdminUser) => {
+    const nextStatus: UserStatus = user.status === "active" ? "blocked" : "active";
+    setSavingId(user.id);
+
+    try {
+      const response = await apiFetch(`${API_BASE_URL}/api/v1/admin/users/${user.id}/status`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(body.message || "Unable to update user status.");
+
+      toast.success(`${user.name} is now ${nextStatus}`);
+      await load();
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Unable to update user status.");
+    } finally {
+      setSavingId(null);
+    }
+  };
+
   return (
     <section>
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -180,6 +206,22 @@ export default function UserManagementPage() {
             placeholder="Search name or email"
             className="h-10 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 text-sm outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
           />
+        </label>
+        <label className="flex items-center gap-2 text-sm text-slate-600">
+          <span>Status</span>
+          <select
+            aria-label="Filter users by status"
+            value={status || "all"}
+            onChange={(event) => {
+              setPage(1);
+              setStatus(normalizeAdminUserStatus(event.target.value));
+            }}
+            className="h-10 rounded-lg border border-slate-200 bg-white px-3 text-sm outline-none focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+          >
+            <option value="all">All</option>
+            <option value="active">Active</option>
+            <option value="blocked">Blocked</option>
+          </select>
         </label>
       </div>
 
@@ -239,15 +281,25 @@ export default function UserManagementPage() {
                         .join(", ") || "—"}
                     </td>
                     <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2.5 py-1 text-xs font-medium ${
-                          user.status === "active"
-                            ? "bg-emerald-50 text-emerald-700"
-                            : "bg-rose-50 text-rose-700"
-                        }`}
-                      >
-                        {user.status}
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`rounded-full px-2.5 py-1 text-xs font-medium ${
+                            user.status === "active"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : "bg-rose-50 text-rose-700"
+                          }`}
+                        >
+                          {user.status}
+                        </span>
+                        <button
+                          type="button"
+                          disabled={savingId === user.id}
+                          onClick={() => void changeStatus(user)}
+                          className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-[#B91C1C] disabled:cursor-wait disabled:opacity-50"
+                        >
+                          {savingId === user.id ? "Saving…" : user.status === "active" ? "Block" : "Unblock"}
+                        </button>
+                      </div>
                     </td>
                     <td className="px-4 py-3">
                       <label className="sr-only" htmlFor={`role-${user.id}`}>

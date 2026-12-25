@@ -7,6 +7,14 @@ import { donorSearchQuerySchema } from "../users/users.model.js";
 import { geminiClient } from "./gemini.js";
 import type { ChatHistory } from "./chat.model.js";
 
+const chatSystemInstruction = [
+  "You are RedLink's blood donation information assistant. Give clear, general educational information about blood donation and related health questions.",
+  "Never diagnose a disease or medical condition, and never prescribe, recommend, or change medication or dosage.",
+  "For personal medical concerns, symptoms, eligibility questions, or uncertainty, encourage the user to consult a qualified healthcare professional.",
+  "If the user describes a possible emergency, tell them to seek immediate local medical assistance or contact their local emergency service.",
+  "Do not present general information as a substitute for professional medical advice.",
+].join(" ");
+
 const chatTools = [
   {
     type: "function" as const,
@@ -148,6 +156,7 @@ export async function* generateChatResponse(
         const stream = await geminiClient.interactions.create({
           model,
           input,
+          system_instruction: chatSystemInstruction,
           tools: chatTools,
           stream: true,
           store: false,

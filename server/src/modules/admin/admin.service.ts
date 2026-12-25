@@ -7,10 +7,15 @@ import {
   type UserStatus,
 } from "../users/users.model.js";
 import type {
+  AdminRequestTrendPeriod,
   AdminDashboardStats,
   AdminUserResponse,
   AdminUsersQueryParams,
   PaginatedAdminUsers,
+} from "./admin.model.js";
+import {
+  buildAdminRequestTrendPoints,
+  getAdminRequestTrendWindow,
 } from "./admin.model.js";
 import { getPaymentMethodSummary } from "../payments/payments.service.js";
 import { getTotalFunding } from "../fundings/fundings.service.js";
@@ -69,6 +74,37 @@ export const loadAdminDashboardStats =
       totalSuccessfulPayments,
     };
   };
+
+export async function loadAdminRequestTrends(period: AdminRequestTrendPeriod) {
+  const window = getAdminRequestTrendWindow(period);
+  const totals = await donationRequestsCollection
+    .aggregate<{ _id: Date; count: number }>([
+      { $match: { createdAt: { $gte: window.start, $lt: window.end } } },
+      {
+        $group: {
+          _id: {
+            $dateTrunc: {
+              date: "$createdAt",
+              unit: window.unit,
+              timezone: "UTC",
+              ...(period === "weekly" ? { startOfWeek: "monday" } : {}),
+            },
+          },
+          count: { $sum: 1 },
+        },
+      },
+      { $sort: { _id: 1 } },
+    ])
+    .toArray();
+
+  return {
+    period,
+    points: buildAdminRequestTrendPoints(
+      period,
+      totals.map(({ _id, count }) => ({ date: _id, count })),
+    ),
+  };
+}
 
 function escapeListRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

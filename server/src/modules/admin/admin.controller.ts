@@ -3,6 +3,7 @@ import {
   adminUsersQuerySchema,
   adminDonationRequestsQuerySchema,
   adminPaymentsQuerySchema,
+  adminRequestTrendQuerySchema,
   objectIdParamSchema,
   updateDonationRequestStatusSchema,
   updateUserRoleSchema,
@@ -11,6 +12,7 @@ import {
 import {
   AdminActionError,
   loadAdminDashboardStats,
+  loadAdminRequestTrends,
   loadAdminUserById,
   loadAdminUsers,
   updateAdminUserRole,
@@ -31,6 +33,23 @@ const getDashboardStats = async (req: Request, res: Response) => {
     console.error("Failed to load admin dashboard statistics:", error);
     res.status(500).json({
       message: "Failed to load admin dashboard statistics",
+    });
+  }
+};
+
+const getRequestTrends = async (req: Request, res: Response) => {
+  const parsed = adminRequestTrendQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ message: "Invalid request trend period." });
+    return;
+  }
+
+  try {
+    res.status(200).json(await loadAdminRequestTrends(parsed.data.period));
+  } catch (error) {
+    console.error("Failed to load admin donation request trends:", error);
+    res.status(500).json({
+      message: "Failed to load donation request trends.",
     });
   }
 };
@@ -327,6 +346,7 @@ const removeDonationRequest = async (req: Request, res: Response) => {
 
 export default {
   getDashboardStats,
+  getRequestTrends,
   getAllUsers,
   getUserById,
   updateUserStatus,

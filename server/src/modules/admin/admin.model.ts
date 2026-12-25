@@ -7,6 +7,76 @@ import {
   type DonationRequestStatus,
 } from "../donation-requests/donation-requests.model.js";
 
+export const adminRequestTrendQuerySchema = z.object({
+  period: z.enum(["daily", "weekly", "monthly"]),
+});
+
+export type AdminRequestTrendPeriod = z.infer<
+  typeof adminRequestTrendQuerySchema
+>["period"];
+
+export interface AdminRequestTrendPoint {
+  date: string;
+  count: number;
+}
+
+export function getAdminRequestTrendWindow(
+  period: AdminRequestTrendPeriod,
+  now = new Date(),
+) {
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  const day = now.getUTCDate();
+
+  if (period === "daily") {
+    return {
+      start: new Date(Date.UTC(year, month, day - 13)),
+      end: new Date(Date.UTC(year, month, day + 1)),
+      unit: "day" as const,
+      bucketCount: 14,
+    };
+  }
+
+  if (period === "weekly") {
+    const currentMonday = new Date(
+      Date.UTC(year, month, day - ((now.getUTCDay() + 6) % 7)),
+    );
+    return {
+      start: new Date(currentMonday.getTime() - 11 * 7 * 24 * 60 * 60 * 1000),
+      end: new Date(currentMonday.getTime() + 7 * 24 * 60 * 60 * 1000),
+      unit: "week" as const,
+      bucketCount: 12,
+    };
+  }
+
+  return {
+    start: new Date(Date.UTC(year, month - 11, 1)),
+    end: new Date(Date.UTC(year, month + 1, 1)),
+    unit: "month" as const,
+    bucketCount: 12,
+  };
+}
+
+export function buildAdminRequestTrendPoints(
+  period: AdminRequestTrendPeriod,
+  totals: ReadonlyArray<{ date: Date; count: number }>,
+  now = new Date(),
+): AdminRequestTrendPoint[] {
+  const window = getAdminRequestTrendWindow(period, now);
+  const totalsByDate = new Map(
+    totals.map(({ date, count }) => [date.toISOString().slice(0, 10), count]),
+  );
+
+  return Array.from({ length: window.bucketCount }, (_, index) => {
+    const date = new Date(window.start);
+    if (period === "daily") date.setUTCDate(date.getUTCDate() + index);
+    else if (period === "weekly") date.setUTCDate(date.getUTCDate() + index * 7);
+    else date.setUTCMonth(date.getUTCMonth() + index);
+    const key = date.toISOString().slice(0, 10);
+    return { date: key, count: totalsByDate.get(key) ?? 0 };
+  });
+}
+
 export { isValidDonationRequestTransition };
 export type AdminDonationRequestStatus = DonationRequestStatus;
 

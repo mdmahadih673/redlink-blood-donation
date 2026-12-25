@@ -11,6 +11,12 @@ adminRouter.get(
   requireAdmin,
   adminController.getDashboardStats,
 );
+adminRouter.get(
+  "/dashboard/request-trends",
+  requireAuth,
+  requireAdmin,
+  adminController.getRequestTrends,
+);
 
 adminRouter.get(
   "/users",

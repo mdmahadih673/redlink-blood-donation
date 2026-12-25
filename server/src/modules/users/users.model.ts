@@ -54,7 +54,15 @@ export type UsersQuery = z.infer<typeof usersQuerySchema>;
 export const updateOwnProfileSchema = z
   .object({
     name: z.string().trim().min(2).max(100).optional(),
-    image: z.string().max(2_800_000).nullable().optional(),
+    image: z
+      .string()
+      .url()
+      .max(2048)
+      .refine((value) => value.startsWith("https://"), {
+        message: "Avatar image must be an HTTPS URL",
+      })
+      .nullable()
+      .optional(),
     bloodGroup: z
       .enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"])
       .optional(),

@@ -8,6 +8,11 @@
     "build": "tsc",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test --test-force-exit tests/auth-jwt.test.mjs tests/admin-notifications.test.mjs tests/chat.test.mjs tests/contact.test.mjs tests/fundings.test.mjs",
+    "test:auth": "node --import tsx --test tests/auth-jwt.test.mjs",
+    "test:admin": "node --import tsx --test tests/admin-notifications.test.mjs",
+    "test:chat": "node --import tsx --test tests/chat.test.mjs",
+    "test:contact": "node --import tsx --test tests/contact.test.mjs",
     "test:fundings": "node --import tsx --test --test-force-exit tests/fundings.test.mjs",
     "format": "prettier --write src/**/*.ts"
   },

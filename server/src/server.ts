@@ -9,9 +9,12 @@ const port = Number(process.env.PORT || 5000);
 async function startServer() {
   await connectToMongoDB();
 
-  app.listen(port, () => {
-    console.log(`Server is running on http://localhost:${port}`);
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Server is listening on port ${port}`);
   });
 }
 
-void startServer();
+void startServer().catch((error) => {
+  console.error("Server startup failed:", error);
+  process.exit(1);
+});

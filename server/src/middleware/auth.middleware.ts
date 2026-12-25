@@ -8,6 +8,7 @@ import {
   type JWTVerifyGetKey,
 } from "jose";
 import { userSchema, type User } from "../modules/users/users.model.js";
+import { getBetterAuthBaseUrl } from "../config/env.js";
 
 declare global {
   namespace Express {
@@ -35,16 +36,7 @@ async function findUserById(userId: string): Promise<User | null> {
   };
 }
 
-const authBaseURL = new URL(
-  (
-    process.env.BETTER_AUTH_URL ||
-    process.env.NEXT_AUTH_URL ||
-    process.env.CLIENT_ORIGIN ||
-    "http://localhost:3000"
-  )
-    .split(",")[0]
-    .trim(),
-).origin;
+const authBaseURL = getBetterAuthBaseUrl();
 
 export type AccessTokenVerifier = (token: string) => Promise<JWTPayload>;
 

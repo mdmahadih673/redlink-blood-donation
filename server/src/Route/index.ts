@@ -6,6 +6,7 @@ import { fundingsRouter } from "../modules/fundings/fundings.route.js";
 import { messagesRouter } from "../modules/messages/messages.route.js";
 import { userNotificationsRouter } from "../modules/admin/user-notifications.route.js";
 import { chatRouter } from "../modules/chat/chat.routes.js";
+import { contactRouter } from "../modules/contact/contact.route.js";
 const router = Router();
 
 router.use("/users", usersRouter);
@@ -15,4 +16,5 @@ router.use("/fundings", fundingsRouter);
 router.use("/messages", messagesRouter);
 router.use("/notifications", userNotificationsRouter);
 router.use("/chat", chatRouter);
+router.use("/contact", contactRouter);
 export default router;

@@ -2,13 +2,11 @@ import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
 import router from "./Route/index.js";
 import { fundingController } from "./modules/fundings/fundings.controller.js";
+import { getClientOrigins } from "./config/env.js";
 
 const app: Express = express();
 
-const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:3000")
-  .split(",")
-  .map((origin) => origin.trim())
-  .filter(Boolean);
+const allowedOrigins = getClientOrigins();
 
 app.use(
   cors({

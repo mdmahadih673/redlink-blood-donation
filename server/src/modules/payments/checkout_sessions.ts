@@ -5,16 +5,10 @@ import { FundingError, userObjectId } from "../fundings/fundings.service.js";
 import { ensureIndexes, duplicateKey } from "./payments.service.js";
 import { getStripe } from "./stripe.js";
 import { applyCheckoutSession } from "./webhooks.js";
+import { getClientOrigins } from "../../config/env.js";
 
 function checkoutOrigin() {
-  const origin = (process.env.CLIENT_ORIGIN || "http://localhost:3000")
-    .split(",")[0]
-    .trim();
-  const url = new URL(origin);
-  if (!["http:", "https:"].includes(url.protocol)) {
-    throw new FundingError(503, "Funding return URL is not configured.");
-  }
-  return url.origin;
+  return getClientOrigins()[0];
 }
 
 // Recover missed webhooks only after checking Stripe for the owner's payment.

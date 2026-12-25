@@ -3,12 +3,14 @@ import assert from "node:assert/strict";
 import express from "express";
 
 process.env.GEMINI_API_KEY = "";
+process.env.GEMINI_MODEL_PRIMARY = "";
+process.env.GEMINI_MODEL_SECONDARY = "";
 
 let server;
 let url;
 
 before(async () => {
-  const { chatRouter } = await import("../src/modules/chat/chat.route.ts");
+  const { chatRouter } = await import("../src/modules/chat/chat.routes.ts");
   const app = express();
   app.use(express.json());
   app.use("/api/v1/chat", chatRouter);

@@ -69,6 +69,7 @@ test("development demo accounts and production sign-in protection", { timeout: 3
   const env = {
     ...process.env, NODE_ENV: "development", MONGODB_URL: uri, MONGODB_NAME: "demo_test",
     BETTER_AUTH_URL: origin, BETTER_AUTH_SECRET: "isolated-test-secret-at-least-32-characters",
+    NEXT_PUBLIC_API_URL: "https://api.example.test",
     NEXT_TELEMETRY_DISABLED: "1",
   };
   const seed = () => run(process.execPath, ["scripts/seed-demo-users.mjs"], { cwd: root, env });

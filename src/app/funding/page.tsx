@@ -18,12 +18,9 @@ export default function Page(props: FundingPageProps) {
 }
 
 async function FundingContent({ searchParams }: FundingPageProps) {
-  const session = await requireRoles(["donor", "volunteer", "admin"]);
+  await requireRoles(["donor", "volunteer", "admin"]);
   const params = await searchParams;
   if (params.session_id) redirect(`/funding/success?session_id=${encodeURIComponent(params.session_id)}`);
-  if (session.user.role === "donor") {
-    redirect(params.canceled === "1" ? "/dashboard/funding?canceled=1" : "/dashboard/funding");
-  }
   return (
     <FundingPage
       canceled={params.canceled === "1"}

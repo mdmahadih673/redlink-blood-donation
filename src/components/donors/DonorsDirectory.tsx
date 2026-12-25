@@ -8,6 +8,7 @@ import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import { authClient } from "@/lib/auth-client";
 import { apiFetch } from "@/lib/api-client";
 import { API_BASE_URL } from "@/lib/api-config";
+import { createDonorSearchUrl } from "@/lib/donor-search-request.mjs";
 
 const api = API_BASE_URL;
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
@@ -36,7 +37,8 @@ export default function DonorsDirectory() {
   const [availability, setAvailability] = useState(initialAvailability === "true" || initialAvailability === "false" ? initialAvailability : "");
   const [page, setPage] = useState(Number.isInteger(initialPage) && initialPage > 0 ? initialPage : 1);
   const [data, setData] = useState<PublicDonorsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
   const [selectedDonor, setSelectedDonor] = useState<PublicDonor | null>(null);
@@ -158,18 +160,24 @@ export default function DonorsDirectory() {
   }
 
   useEffect(() => {
+    if (!hasSearched) return;
+
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       setLoading(true);
       setError(null);
-      const query = new URLSearchParams({ page: String(page), limit: "5" });
-      if (search.trim()) query.set("search", search.trim());
-      if (bloodGroup) query.set("bloodGroup", bloodGroup);
-      if (district) query.set("district", district);
-      if (upazila) query.set("upazila", upazila);
-      if (availability) query.set("donationAvailability", availability);
+      const requestUrl = createDonorSearchUrl(api, {
+        submitted: hasSearched,
+        page,
+        search,
+        bloodGroup,
+        district,
+        upazila,
+        availability,
+      });
+      if (!requestUrl) return;
       try {
-        const response = await fetch(`${api}/api/v1/users/search?${query}`, {
+        const response = await fetch(requestUrl, {
           credentials: "omit",
           cache: "no-store",
           signal: controller.signal,
@@ -189,7 +197,7 @@ export default function DonorsDirectory() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [search, bloodGroup, district, upazila, availability, page, retry]);
+  }, [search, bloodGroup, district, upazila, availability, page, retry, hasSearched]);
 
   const totalPages = Math.max(1, data?.pagination.totalPages ?? 0);
   const districtUpazilas = district ? DISTRICT_UPAZILAS[district] ?? [] : [];
@@ -293,6 +301,7 @@ export default function DonorsDirectory() {
             </select>
           </div>
           <button type="button" onClick={clearFilters} disabled={!hasFilters} className="h-10 shrink-0 rounded-lg px-2 text-sm font-semibold text-slate-600 underline decoration-slate-300 underline-offset-4 transition hover:text-[#B91C1C] disabled:cursor-not-allowed disabled:opacity-40">Clear filters</button>
+          <button type="button" onClick={() => { setHasSearched(true); setPage(1); }} className="h-11 shrink-0 rounded-xl bg-[#DC2626] px-5 text-sm font-semibold text-white transition hover:bg-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2">Search</button>
         </div>
 
         {loading ? (
@@ -308,6 +317,12 @@ export default function DonorsDirectory() {
         ) : error ? (
           <div role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">
             {error}<button className="ml-2 font-semibold underline" onClick={() => setRetry((value) => value + 1)}>Try again</button>
+          </div>
+        ) : !hasSearched ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">
+            <Search className="mx-auto h-8 w-8 text-slate-400" />
+            <h2 className="mt-3 font-semibold">Search for blood donors</h2>
+            <p className="mt-1 text-sm text-slate-500">Choose any filters, then select Search to see matching donors.</p>
           </div>
         ) : !data?.donors.length ? (
           <div className="mt-6 rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-12 text-center">

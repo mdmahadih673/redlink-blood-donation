@@ -13,10 +13,12 @@ import Link from "next/link";
 import {
   animate,
   AnimatePresence,
+  type MotionValue,
   MotionConfig,
   motion,
   useInView,
   useMotionValue,
+  useMotionValueEvent,
   useReducedMotion,
   useScroll,
   useSpring,
@@ -64,6 +66,26 @@ const staggeredReveal = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.13, delayChildren: 0.08 } },
 };
+const howSteps = [
+  {
+    number: "01",
+    icon: <Search />,
+    title: "Find a need",
+    text: "Browse current requests by blood group and location to find someone who needs your help.",
+  },
+  {
+    number: "02",
+    icon: <HeartHandshake />,
+    title: "Offer to donate",
+    text: "Confirm a request through RedLink so the requester can coordinate the next steps with you.",
+  },
+  {
+    number: "03",
+    icon: <Check />,
+    title: "Complete the donation",
+    text: "Meet at the agreed donation centre and follow guidance from its trained healthcare team.",
+  },
+];
 
 function requestIsStillOpen(
   request: PublicDonationRequestsResponse["requests"][number],
@@ -96,11 +118,17 @@ export function HomeSections() {
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [hoveredHowStep, setHoveredHowStep] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   const howRef = useRef<HTMLElement>(null);
   const { scrollYProgress: howProgress } = useScroll({
     target: howRef,
     offset: ["start 78%", "end 36%"],
+  });
+  const [recipientReached, setRecipientReached] = useState(false);
+  useMotionValueEvent(howProgress, "change", (latest) => {
+    const reached = latest >= 0.98;
+    setRecipientReached((current) => (current === reached ? current : reached));
   });
 
   useEffect(() => {
@@ -158,46 +186,127 @@ export function HomeSections() {
           className="bg-white px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="how-it-works-title"
         >
-          <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]">
-            <div className="self-start lg:sticky lg:top-24">
+          <div className="mx-auto max-w-7xl">
+            <div className="mx-auto max-w-2xl text-center">
               <SectionHeading
                 eyebrow="A clear path to help"
                 title="How RedLink works"
                 id="how-it-works-title"
               />
-              <p className="mt-4 max-w-sm text-sm leading-6 text-slate-600">
+              <p className="mx-auto mt-4 max-w-xl text-sm leading-6 text-slate-600">
                 From finding a request to offering help, each step keeps the
                 next one clear.
               </p>
             </div>
-            <motion.div
-              variants={staggeredReveal}
-              className="relative space-y-3"
-            >
-              <motion.div
-                aria-hidden="true"
-                className="absolute bottom-8 left-6 top-8 w-px origin-top bg-[#F5C9CE]"
-                style={{ scaleY: howProgress }}
+
+            <div className="relative mx-auto mt-10 hidden h-[500px] max-w-6xl lg:block">
+              <TubeDrawing
+                progress={howProgress}
+                reduceMotion={Boolean(reduceMotion)}
+                recipientReached={recipientReached}
+                hoveredStep={hoveredHowStep}
               />
-              <StepCard
-                number="01"
-                icon={<Search />}
-                title="Find a need"
-                text="Browse current requests by blood group and location to find someone who needs your help."
-              />
-              <StepCard
-                number="02"
-                icon={<HeartHandshake />}
-                title="Offer to donate"
-                text="Confirm a request through RedLink so the requester can coordinate the next steps with you."
-              />
-              <StepCard
-                number="03"
-                icon={<Check />}
-                title="Complete the donation"
-                text="Meet at the agreed donation centre and follow guidance from its trained healthcare team."
-              />
-            </motion.div>
+              <div className="absolute left-0 top-[178px] flex w-[120px] flex-col items-center">
+                <PersonFigure side="donor" />
+                <span className="mt-1 text-sm font-semibold text-[#7A0A1E]">
+                  Donor
+                </span>
+              </div>
+              <div className="absolute right-0 top-[178px] flex w-[120px] flex-col items-center">
+                <PersonFigure side="recipient" />
+                <span className="mt-1 text-sm font-semibold text-[#7A0A1E]">
+                  Recipient
+                </span>
+                <motion.span
+                  aria-hidden="true"
+                  animate={
+                    recipientReached && !reduceMotion
+                      ? { scale: [1, 1.18, 1] }
+                      : { scale: 1 }
+                  }
+                  transition={{
+                    duration: 0.9,
+                    repeat: recipientReached && !reduceMotion ? Infinity : 0,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute -right-1 top-[58px] text-[#E7000B]"
+                >
+                  <Heart className="h-7 w-7 fill-[#FFE9EC]" />
+                </motion.span>
+              </div>
+
+              <BloodBag reduceMotion={Boolean(reduceMotion)} />
+              {howSteps.map((step, index) => (
+                <HowStepCard
+                  key={step.number}
+                  step={step}
+                  index={index}
+                  progress={howProgress}
+                  reduceMotion={Boolean(reduceMotion)}
+                  layout="desktop"
+                  onCardHover={setHoveredHowStep}
+                />
+              ))}
+            </div>
+
+            <div className="relative mx-auto mt-10 max-w-xl lg:hidden">
+              <div className="flex flex-col items-center">
+                <PersonFigure side="donor" />
+                <span className="mt-1 text-sm font-semibold text-[#7A0A1E]">
+                  Donor
+                </span>
+              </div>
+              <div className="relative mt-7">
+                <BloodBag reduceMotion={Boolean(reduceMotion)} mobile />
+                <TubeDrawing
+                  progress={howProgress}
+                  reduceMotion={Boolean(reduceMotion)}
+                  recipientReached={recipientReached}
+                  hoveredStep={hoveredHowStep}
+                  mobile
+                />
+                <div className="relative ml-12 flex flex-col gap-4">
+                  {howSteps.map((step, index) => (
+                    <HowStepCard
+                      key={step.number}
+                      step={step}
+                      index={index}
+                      progress={howProgress}
+                      reduceMotion={Boolean(reduceMotion)}
+                      layout="mobile"
+                      onCardHover={setHoveredHowStep}
+                    />
+                  ))}
+                </div>
+              </div>
+              <div className="relative mt-7 flex flex-col items-center">
+                <PersonFigure side="recipient" />
+                <span className="mt-1 text-sm font-semibold text-[#7A0A1E]">
+                  Recipient
+                </span>
+                <HeartbeatLine
+                  progress={howProgress}
+                  reduceMotion={Boolean(reduceMotion)}
+                  recipientReached={recipientReached}
+                />
+                <motion.span
+                  aria-hidden="true"
+                  animate={
+                    recipientReached && !reduceMotion
+                      ? { scale: [1, 1.18, 1] }
+                      : { scale: 1 }
+                  }
+                  transition={{
+                    duration: 0.9,
+                    repeat: recipientReached && !reduceMotion ? Infinity : 0,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute right-[calc(50%-4.5rem)] top-10 text-[#E7000B]"
+                >
+                  <Heart className="h-7 w-7 fill-[#FFE9EC]" />
+                </motion.span>
+              </div>
+            </div>
           </div>
         </motion.section>
 
@@ -902,45 +1011,420 @@ function SectionHeading({
   );
 }
 
-function StepCard({
-  number,
-  icon,
-  title,
-  text,
+function HowStepCard({
+  step,
+  index,
+  progress,
+  reduceMotion,
+  layout,
+  onCardHover,
 }: {
-  number: string;
-  icon: ReactNode;
-  title: string;
-  text: string;
+  step: (typeof howSteps)[number];
+  index: number;
+  progress: MotionValue<number>;
+  reduceMotion: boolean;
+  layout: "desktop" | "mobile";
+  onCardHover: (index: number | null) => void;
 }) {
+  const threshold = [0.2, 0.49, 0.77][index];
+  const revealStart = Math.max(0, threshold - 0.14);
+  const cardOpacity = useTransform(progress, [revealStart, threshold], [0, 1]);
+  const cardY = useTransform(
+    progress,
+    [revealStart, threshold],
+    [index === 1 ? 14 : -14, 0],
+  );
+  const nodeFill = useTransform(
+    progress,
+    [Math.max(0, threshold - 0.06), threshold],
+    [0, 1],
+  );
+  const iconColor = useTransform(
+    progress,
+    [Math.max(0, threshold - 0.06), threshold],
+    ["#A89599", "#7A0A1E"],
+  );
+
   return (
     <motion.article
-      variants={reveal}
-      whileHover={{ y: -4, transition: { duration: 0.24, ease } }}
-      className="relative z-10 flex gap-4 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-red-200 sm:gap-5 sm:p-6"
+      style={{
+        ...desktopCardPosition(index, layout),
+        ...(reduceMotion ? {} : { opacity: cardOpacity, y: cardY }),
+      }}
+      onHoverStart={() => {
+        if (!reduceMotion) onCardHover(index);
+      }}
+      onHoverEnd={() => onCardHover(null)}
+      onFocus={() => {
+        if (!reduceMotion) onCardHover(index);
+      }}
+      onBlur={() => onCardHover(null)}
+      whileHover={{ y: reduceMotion ? 0 : -3 }}
+      className={`relative rounded-2xl border border-[#E7D9DC] bg-white p-4 shadow-[0_16px_42px_-30px_rgba(122,10,30,0.32)] sm:p-5 ${layout === "desktop" ? "absolute z-10 w-[min(250px,24%)]" : "ml-12 min-h-[9rem]"}`}
     >
-      <div className="flex shrink-0 flex-col items-center gap-2">
-        <motion.span
-          whileInView={{
-            backgroundColor: "#FFE9EC",
-            scale: 1.05,
-            boxShadow: "0 0 0 7px rgba(231,0,11,0.06)",
-          }}
-          viewport={sectionViewport}
-          transition={{ duration: 0.35, ease }}
-          className="grid h-12 w-12 place-items-center rounded-full border border-[#F5C9CE] bg-white text-[#E7000B]"
-        >
-          {icon}
-        </motion.span>
-        <span className="text-xs font-semibold tracking-wider text-slate-400">
-          {number}
+      {layout === "mobile" && (
+        <span className="absolute -left-8 top-7 grid h-4 w-4 place-items-center rounded-full border-2 border-[#F4B9C0] bg-white">
+          <motion.span
+            aria-hidden="true"
+            style={{ opacity: reduceMotion ? 1 : nodeFill }}
+            className="h-2.5 w-2.5 rounded-full bg-[#E7000B]"
+          />
         </span>
+      )}
+      <div className="flex items-center justify-between gap-4">
+        <span className="text-3xl font-bold leading-none tracking-tight text-[#7A0A1E]">
+          {step.number}
+        </span>
+        <motion.span
+          style={{ color: reduceMotion ? "#7A0A1E" : iconColor }}
+          className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-[#FFE9EC]"
+        >
+          {step.icon}
+        </motion.span>
       </div>
-      <div className="pt-1">
-        <h3 className="text-lg font-semibold text-[#0F172A]">{title}</h3>
-        <p className="mt-2 max-w-xl text-sm leading-6 text-slate-600">{text}</p>
-      </div>
+      <h3 className="mt-3 text-base font-semibold text-[#0F172A] sm:text-lg">
+        {step.title}
+      </h3>
+      <p className="mt-1.5 text-sm leading-5 text-slate-600">{step.text}</p>
     </motion.article>
+  );
+}
+
+function desktopCardPosition(index: number, layout: "desktop" | "mobile") {
+  if (layout === "mobile") return {};
+  return {
+    left: `${[30, 50, 70][index]}%`,
+    top: index === 1 ? "340px" : "8px",
+    x: "-50%",
+  };
+}
+
+function TubeDrawing({
+  progress,
+  reduceMotion,
+  recipientReached,
+  hoveredStep,
+  mobile = false,
+}: {
+  progress: MotionValue<number>;
+  reduceMotion: boolean;
+  recipientReached: boolean;
+  hoveredStep: number | null;
+  mobile?: boolean;
+}) {
+  const nodeOne = useTransform(progress, [0.14, 0.23], [0, 1]);
+  const nodeTwo = useTransform(progress, [0.43, 0.52], [0, 1]);
+  const nodeThree = useTransform(progress, [0.71, 0.8], [0, 1]);
+  const heartbeatProgress = useTransform(progress, [0.82, 0.98], [0, 1]);
+  const tubePath = mobile
+    ? "M24 0 C10 120 38 210 24 340 C10 500 38 680 24 1000"
+    : "M120 270 C185 270 220 195 300 195 C390 195 415 305 500 305 C585 305 610 195 700 195 C780 195 815 270 880 270";
+  const points = mobile
+    ? [
+        { x: 24, y: 40 },
+        { x: 24, y: 250 },
+        { x: 24, y: 500 },
+        { x: 24, y: 750 },
+        { x: 24, y: 960 },
+      ]
+    : [
+        { x: 120, y: 270 },
+        { x: 300, y: 195 },
+        { x: 500, y: 305 },
+        { x: 700, y: 195 },
+        { x: 880, y: 270 },
+      ];
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox={mobile ? "0 0 48 1000" : "0 0 1000 500"}
+      preserveAspectRatio="none"
+      className={
+        mobile
+          ? "pointer-events-none absolute inset-y-0 left-0 h-full w-12 overflow-visible"
+          : "pointer-events-none absolute inset-0 h-full w-full overflow-visible"
+      }
+    >
+      <path
+        d={tubePath}
+        fill="none"
+        stroke="#F6DCE0"
+        strokeWidth={mobile ? 14 : 24}
+        strokeLinecap="round"
+      />
+      <path
+        d={tubePath}
+        fill="none"
+        stroke="#FFFFFF"
+        strokeWidth={mobile ? 8 : 15}
+        strokeLinecap="round"
+      />
+      <motion.path
+        d={tubePath}
+        fill="none"
+        stroke="#E7000B"
+        strokeWidth={mobile ? 6 : 10}
+        strokeLinecap="round"
+        initial={false}
+        style={{ pathLength: reduceMotion ? 1 : progress }}
+      />
+      {!mobile && (
+        <>
+          {[300, 500, 700].map((x, index) => {
+            const y = index === 1 ? 305 : 195;
+            const fill = [nodeOne, nodeTwo, nodeThree][index];
+            return (
+              <g key={x}>
+                <circle
+                  cx={x}
+                  cy={y}
+                  r="12"
+                  fill="#FFFFFF"
+                  stroke="#E7B9C0"
+                  strokeWidth="3"
+                />
+                <motion.circle
+                  cx={x}
+                  cy={y}
+                  r="8"
+                  fill="#E7000B"
+                  style={{ opacity: reduceMotion ? 1 : fill }}
+                />
+                <LocalFlowPulse
+                  progress={progress}
+                  x={x}
+                  y={y}
+                  threshold={[0.2, 0.49, 0.77][index]}
+                  active={hoveredStep === index && !reduceMotion}
+                />
+              </g>
+            );
+          })}
+          <motion.path
+            d="M884 270h22l10-12 13 25 14-39 13 26h38"
+            fill="none"
+            stroke="#E7000B"
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{
+              pathLength: reduceMotion ? 1 : heartbeatProgress,
+              opacity: recipientReached || reduceMotion ? 1 : 0.2,
+            }}
+          />
+        </>
+      )}
+      {reduceMotion
+        ? points
+            .slice(1, 4)
+            .map((point, index) => (
+              <circle
+                key={`static-cell-${index}`}
+                cx={point.x}
+                cy={point.y}
+                r="4"
+                fill="#7A0A1E"
+                opacity="0.55"
+              />
+            ))
+        : [0, 0.12, 0.24, 0.36].map((offset, index) => (
+            <FlowCell
+              key={`flow-cell-${index}`}
+              progress={progress}
+              points={points}
+              offset={offset}
+            />
+          ))}
+    </svg>
+  );
+}
+
+function LocalFlowPulse({
+  progress,
+  x,
+  y,
+  threshold,
+  active,
+}: {
+  progress: MotionValue<number>;
+  x: number;
+  y: number;
+  threshold: number;
+  active: boolean;
+}) {
+  const visible = useTransform(
+    progress,
+    [Math.max(0, threshold - 0.08), threshold],
+    [0, 1],
+  );
+  return (
+    <motion.circle
+      cy={y}
+      r="4"
+      fill="#7A0A1E"
+      initial={false}
+      animate={active ? { cx: [x - 34, x + 34, x - 34] } : { cx: x }}
+      transition={
+        active
+          ? { duration: 0.65, repeat: Infinity, ease: "linear" }
+          : { duration: 0.15 }
+      }
+      style={{ opacity: active ? visible : 0 }}
+    />
+  );
+}
+
+function FlowCell({
+  progress,
+  points,
+  offset,
+}: {
+  progress: MotionValue<number>;
+  points: { x: number; y: number }[];
+  offset: number;
+}) {
+  const position = useTransform(progress, (value) =>
+    Math.max(0, Math.min(1, value - offset)),
+  );
+  const x = useTransform(
+    position,
+    [0, 0.25, 0.5, 0.75, 1],
+    points.map((point) => point.x),
+  );
+  const y = useTransform(
+    position,
+    [0, 0.25, 0.5, 0.75, 1],
+    points.map((point) => point.y),
+  );
+  const opacity = useTransform(
+    progress,
+    [offset, Math.min(1, offset + 0.08)],
+    [0, 0.82],
+  );
+  return (
+    <motion.circle
+      cx="0"
+      cy="0"
+      r="4"
+      fill="#7A0A1E"
+      style={{ x, y, opacity }}
+    />
+  );
+}
+
+function PersonFigure({ side }: { side: "donor" | "recipient" }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 130 150"
+      className="h-[135px] w-[112px]"
+      fill="none"
+    >
+      <g
+        transform={
+          side === "recipient" ? "translate(130 0) scale(-1 1)" : undefined
+        }
+      >
+        <circle cx="64" cy="28" r="17" fill="#F2C9B9" />
+        <path
+          d="M48 48c8-7 23-7 32 0l9 11-5 62H40l-5-62 13-11Z"
+          fill="#7A0A1E"
+        />
+        <path
+          d="M43 62 20 82l-9 25"
+          stroke="#F2C9B9"
+          strokeWidth="13"
+          strokeLinecap="round"
+        />
+        <path
+          d="M85 62 105 78l25 0"
+          stroke="#F2C9B9"
+          strokeWidth="13"
+          strokeLinecap="round"
+        />
+        <path
+          d="M42 119 34 146M82 119l9 27"
+          stroke="#4A3440"
+          strokeWidth="14"
+          strokeLinecap="round"
+        />
+        <circle cx="129" cy="78" r="5" fill="#E7000B" />
+      </g>
+    </svg>
+  );
+}
+
+function BloodBag({
+  reduceMotion,
+  mobile = false,
+}: {
+  reduceMotion: boolean;
+  mobile?: boolean;
+}) {
+  return (
+    <motion.div
+      aria-hidden="true"
+      animate={reduceMotion ? undefined : { rotate: [0, 2, -2, 0] }}
+      transition={{ duration: 3.4, repeat: Infinity, ease: "easeInOut" }}
+      className={`absolute left-1/2 z-20 -translate-x-1/2 ${mobile ? "-top-12 scale-75" : "top-8"}`}
+    >
+      <svg viewBox="0 0 44 64" className="h-16 w-11" fill="none">
+        <path
+          d="M16 3h12v7l5 5v39a5 5 0 0 1-5 5H16a5 5 0 0 1-5-5V15l5-5V3Z"
+          fill="#FFF7F8"
+          stroke="#B56C78"
+          strokeWidth="2"
+        />
+        <path d="M13 31h18v23H13z" fill="#E7000B" opacity=".82" />
+        <path
+          d="M18 3h8M18 20h8"
+          stroke="#7A0A1E"
+          strokeWidth="2"
+          strokeLinecap="round"
+        />
+      </svg>
+      {!reduceMotion && (
+        <motion.span
+          aria-hidden="true"
+          animate={{ y: [0, 8, 0], opacity: [0.8, 0.1, 0.8] }}
+          transition={{ duration: 1.3, repeat: Infinity, ease: "easeIn" }}
+          className="absolute -bottom-3 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-[#E7000B]"
+        />
+      )}
+    </motion.div>
+  );
+}
+
+function HeartbeatLine({
+  progress,
+  reduceMotion,
+  recipientReached,
+}: {
+  progress: MotionValue<number>;
+  reduceMotion: boolean;
+  recipientReached: boolean;
+}) {
+  const length = useTransform(progress, [0.82, 0.98], [0, 1]);
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 120 28"
+      className="mt-2 h-7 w-28 text-[#E7000B]"
+      fill="none"
+    >
+      <motion.path
+        d="M2 16h25l8-9 10 18 12-22 12 19 8-6h41"
+        stroke="currentColor"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        style={{
+          pathLength: reduceMotion ? 1 : length,
+          opacity: recipientReached || reduceMotion ? 1 : 0.25,
+        }}
+      />
+    </svg>
   );
 }
 

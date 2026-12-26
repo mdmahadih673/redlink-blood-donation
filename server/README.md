@@ -14,14 +14,14 @@ The RedLink server is the Express API for the [RedLink blood donation platform](
 ## Technology
 
 - Node.js, Express 5, and TypeScript
-- MongoDB driver and Mongoose
+- MongoDB Node.js driver
 - Better Auth JWT verification with `jose`
 - Stripe, Resend HTTP API, and Google GenAI (`@google/genai`)
 - `tsx` for development and tests
 
 ## Local development
 
-Requirements: Node.js, npm, and a reachable MongoDB database.
+Requirements: Node.js, npm, and a local MongoDB service on port `27017` for development. The checked-in example targets the isolated `redlink-blood-donation-dev` database; production hosting must configure separate database variables.
 
 ```bash
 cd server
@@ -40,8 +40,8 @@ The API listens on `http://localhost:5000` when `PORT` is unset (`.env.example` 
 
 | Variable | Required | Description / example |
 | --- | --- | --- |
-| `MONGODB_URL` | Yes | MongoDB connection URI, e.g. `mongodb+srv://<user>:<password>@<cluster>/<database>`. Use a database user with only the required access. |
-| `MONGODB_NAME` | Yes | MongoDB database name, e.g. `<database-name>`. |
+| `MONGODB_URL` | Yes | Local default: `mongodb://127.0.0.1:27017`. Set a separately managed production URI in the host environment; use a least-privilege database user. |
+| `MONGODB_NAME` | Yes | Local default: `redlink-blood-donation-dev`. Set the production database name separately in the host environment. |
 | `BETTER_AUTH_URL` | Yes | Public client origin whose `/api/auth/jwks` endpoint provides auth keys, e.g. `https://redlinkclient.vercel.app`. |
 | `CLIENT_ORIGIN` | Yes in production | Comma-separated client origins allowed by CORS, e.g. `https://redlinkclient.vercel.app`; locally use `http://localhost:3000`. |
 | `RESEND_API_KEY` | For contact email | Server-only Resend API key, e.g. `<resend-api-key>`. |

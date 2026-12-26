@@ -40,7 +40,7 @@
 | Area | Expected files |
 | --- | --- |
 | Backend module | `server/src/modules/chatbot/chatbot.model.ts`, `chatbot.controller.ts`, `chatbot.service.ts`, `chatbot.route.ts` |
-| Backend registration/config | `server/src/Route/index.ts`, `server/package.json`, server environment example/documentation if present |
+| Backend registration/config | `server/src/routes/index.ts`, `server/package.json`, server environment example/documentation if present |
 | Frontend widget | `client/src/components/chatbot/ChatbotWidget.tsx`, `client/src/app/layout.tsx` |
 | Verification | focused chatbot tests under `server/tests/` and frontend checks using the existing scripts |
 

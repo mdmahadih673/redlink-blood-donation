@@ -1,6 +1,6 @@
 import cors from "cors";
 import express, { type Express, type Request, type Response } from "express";
-import router from "./Route/index.js";
+import router from "./routes/index.js";
 import { fundingController } from "./modules/fundings/fundings.controller.js";
 import { getClientOrigins } from "./config/env.js";
 

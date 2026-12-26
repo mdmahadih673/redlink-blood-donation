@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Flag, LoaderCircle, MessageCircle, Send, ShieldBan, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -191,7 +192,7 @@ export default function MessagesPage() {
             <div className="border-b border-slate-100 px-4 py-3 font-semibold">Conversations</div>
             {loading ? <SkeletonRegion label="Loading conversations" className="p-3">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="flex items-center gap-3 border-b border-slate-100 px-2 py-3"><Skeleton className="h-10 w-10 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /></div></div>)}</SkeletonRegion> : error ? <div role="alert" className="p-4 text-sm text-rose-700">{error}<button className="ml-2 underline" onClick={() => void loadConversations()}>Retry</button></div> : conversations.length === 0 ? <p className="p-5 text-sm text-slate-500">No conversations yet. Open a donor profile and choose Contact donor to start one.</p> : conversations.map((conversation) => (
               <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); setMessagePage(1); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
-                <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEF2F2] font-semibold text-red-700">{conversation.otherUser?.image ? <img src={conversation.otherUser.image} alt="" className="h-full w-full object-cover" /> : conversation.otherUser?.name.slice(0, 1).toUpperCase() ?? "?"}</span>
+                <span className="relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEF2F2] font-semibold text-red-700">{conversation.otherUser?.image ? <Image src={conversation.otherUser.image} alt="" fill sizes="40px" unoptimized className="object-cover" /> : conversation.otherUser?.name.slice(0, 1).toUpperCase() ?? "?"}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{conversation.otherUser?.name ?? "RedLink user"}</span><span className="block text-xs text-slate-500">{new Date(conversation.updatedAt).toLocaleString()}</span></span>
               </button>
             ))}

@@ -16,7 +16,7 @@ import {
   User,
   X,
 } from "lucide-react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { signUpWithEmail } from "@/lib/fetching/auth/auth";
@@ -79,7 +79,7 @@ export function SignUpForm() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<SignUpFormValues>({
@@ -95,7 +95,7 @@ export function SignUpForm() {
     },
   });
 
-  const selectedDistrict = watch("district");
+  const selectedDistrict = useWatch({ control, name: "district" });
   const availableUpazilas = selectedDistrict
     ? (DISTRICT_UPAZILAS[selectedDistrict] ?? [])
     : [];

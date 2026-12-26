@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
@@ -88,8 +89,8 @@ export default function DonorDashboardLayout({ children, role = "donor" }: { chi
           <Link href="/" title={compact ? "Back to home" : undefined} className={`flex items-center gap-3 rounded-xl py-2.5 text-sm font-medium text-slate-500 hover:bg-slate-50 hover:text-slate-900 ${compact ? "justify-center px-2" : "px-3"}`}><ArrowLeft className="h-[18px] w-[18px]" /><span className={compact ? "sr-only" : ""}>Back to home</span></Link>
           <div className={`rounded-2xl border border-[#FECACA]/70 bg-[#FFF9F9] p-3 ${compact ? "border-transparent bg-transparent px-0" : ""}`}>
             <div className={`flex items-center gap-2.5 ${compact ? "flex-col" : ""}`}>
-              <div className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEE2E2] text-sm font-bold text-[#B91C1C]">
-                {session?.user?.image ? <img src={session.user.image} alt="" className="h-full w-full object-cover" /> : session?.user?.name?.slice(0, 1).toUpperCase() || (isVolunteer ? "V" : "D")}
+              <div className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEE2E2] text-sm font-bold text-[#B91C1C]">
+                {session?.user?.image ? <Image src={session.user.image} alt="" fill sizes="36px" unoptimized className="object-cover" /> : session?.user?.name?.slice(0, 1).toUpperCase() || (isVolunteer ? "V" : "D")}
               </div>
               <div className={`min-w-0 ${compact ? "sr-only" : ""}`}><p className="truncate text-xs font-semibold text-slate-800">{session?.user?.name || (isVolunteer ? "Volunteer" : "Donor")}</p><p className="truncate text-[10px] text-slate-500">{session?.user?.email || `RedLink ${isVolunteer ? "volunteer" : "member"}`}</p>{isVolunteer && <span className="mt-1 inline-flex rounded-full bg-[#FEF2F2] px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-[#B91C1C]">Volunteer</span>}</div>
               <button type="button" onClick={() => void signOut()} disabled={signingOut} aria-label="Sign out" title="Sign out" className="ml-auto rounded-lg p-2 text-slate-500 transition hover:bg-white hover:text-[#B91C1C] disabled:opacity-50"><LogOut size={16} /></button>

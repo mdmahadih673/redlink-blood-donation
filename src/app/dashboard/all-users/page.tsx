@@ -3,6 +3,7 @@ import { getAdminUsers, updateAdminUserRole, updateAdminUserStatus } from "@/lib
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import { LoaderCircle, Search, ShieldCheck, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { UserRole, UserStatus } from "@/types/user";
@@ -231,9 +232,12 @@ export default function UserManagementPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">
                         {user.image ? (
-                          <img
+                          <Image
                             src={user.image}
                             alt=""
+                            width={36}
+                            height={36}
+                            unoptimized
                             className="h-9 w-9 rounded-full object-cover"
                           />
                         ) : (

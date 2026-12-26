@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import Image from "next/image";
 import {
   ArrowRight,
   Droplet,
@@ -1067,7 +1068,7 @@ function DonorAvatar({
       className={`relative grid shrink-0 place-items-center overflow-hidden rounded-2xl border-2 border-white bg-[#FFE9EC] font-extrabold text-[#7A0A1E] shadow-sm ring-2 ring-[#F4DDE1] transition-[ring-color,box-shadow] group-hover:ring-[#E7000B]/35 ${large ? "h-16 w-16 text-xl" : "h-13 w-13 text-base"}`}
     >
       {image ? (
-        <img src={image} alt="" className="h-full w-full object-cover" />
+        <Image src={image} alt="" fill sizes={large ? "64px" : "52px"} unoptimized className="object-cover" />
       ) : (
         name.trim().charAt(0).toUpperCase() || "D"
       )}

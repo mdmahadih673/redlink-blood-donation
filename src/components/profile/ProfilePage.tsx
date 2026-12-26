@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import {
   ArrowLeft,
@@ -292,12 +293,15 @@ function ProfileHeader({ profile }: { profile: Profile }) {
       className="mb-3 flex flex-col gap-3 rounded-2xl border border-[#FECACA] bg-white p-4 shadow-[0_8px_25px_-22px_rgba(15,23,42,.45)] sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-4"
     >
       <div className="flex min-w-0 items-center gap-3.5">
-        <div className="grid h-[60px] w-[60px] shrink-0 place-items-center overflow-hidden rounded-xl border border-[#FECACA] bg-[#FEF2F2] sm:h-16 sm:w-16">
+        <div className="relative grid h-[60px] w-[60px] shrink-0 place-items-center overflow-hidden rounded-xl border border-[#FECACA] bg-[#FEF2F2] sm:h-16 sm:w-16">
           {profile.image ? (
-            <img
+            <Image
               src={profile.image}
               alt={`${profile.name} profile`}
-              className="h-full w-full object-cover"
+              fill
+              sizes="(max-width: 640px) 60px, 64px"
+              unoptimized
+              className="object-cover"
             />
           ) : (
             <UserRound className="h-7 w-7 text-[#DC2626]" />

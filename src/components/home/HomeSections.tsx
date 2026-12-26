@@ -35,6 +35,8 @@ import {
   Droplet,
   Heart,
   HeartHandshake,
+  HeartPulse,
+  HandHeart,
   LockKeyhole,
   Mail,
   MapPin,
@@ -200,12 +202,26 @@ export function HomeSections() {
             </div>
 
             <div className="mx-auto mt-10 hidden max-w-6xl lg:block">
-              <TransfusionScene
-                progress={howProgress}
-                reduceMotion={Boolean(reduceMotion)}
-                recipientReached={recipientReached}
-                hoveredStep={hoveredHowStep}
-              />
+              <div className="relative">
+                <TransfusionScene
+                  progress={howProgress}
+                  reduceMotion={Boolean(reduceMotion)}
+                  hoveredStep={hoveredHowStep}
+                />
+                <ParticipantBadge
+                  label="Donor"
+                  icon={<HandHeart className="h-8 w-8" aria-hidden="true" />}
+                  position="desktop-left"
+                  reduceMotion={Boolean(reduceMotion)}
+                />
+                <ParticipantBadge
+                  label="Recipient"
+                  icon={<HeartPulse className="h-8 w-8" aria-hidden="true" />}
+                  position="desktop-right"
+                  reduceMotion={Boolean(reduceMotion)}
+                  pulse={recipientReached}
+                />
+              </div>
               <div className="grid grid-cols-3">
                 {howSteps.map((step, index) => (
                   <HowStepCard
@@ -224,13 +240,25 @@ export function HomeSections() {
               <TransfusionScene
                 progress={howProgress}
                 reduceMotion={Boolean(reduceMotion)}
-                recipientReached={recipientReached}
                 hoveredStep={hoveredHowStep}
                 mobile
               />
+              <ParticipantBadge
+                label="Donor"
+                icon={<HandHeart className="h-8 w-8" aria-hidden="true" />}
+                position="mobile-top"
+                reduceMotion={Boolean(reduceMotion)}
+              />
+              <ParticipantBadge
+                label="Recipient"
+                icon={<HeartPulse className="h-8 w-8" aria-hidden="true" />}
+                position="mobile-bottom"
+                reduceMotion={Boolean(reduceMotion)}
+                pulse={recipientReached}
+              />
               <div className="relative">
                 <div className="h-40" aria-hidden="true" />
-                <div className="ml-12 flex flex-col gap-3">
+                <div className="ml-[12.3077%] flex flex-col gap-3">
                   {howSteps.map((step, index) => (
                     <HowStepCard
                       key={step.number}
@@ -1017,85 +1045,43 @@ function HowStepCard({
 function TransfusionScene({
   progress,
   reduceMotion,
-  recipientReached,
   hoveredStep,
   mobile = false,
 }: {
   progress: MotionValue<number>;
   reduceMotion: boolean;
-  recipientReached: boolean;
   hoveredStep: number | null;
   mobile?: boolean;
 }) {
   const nodeOne = useTransform(progress, [0.14, 0.23], [0, 1]);
   const nodeTwo = useTransform(progress, [0.43, 0.52], [0, 1]);
   const nodeThree = useTransform(progress, [0.71, 0.8], [0, 1]);
-  const heartbeatProgress = useTransform(progress, [0.82, 0.98], [0, 1]);
   const tubePath = mobile
-    ? "M28 128 L28 265 L28 487 L28 709 C28 788 28 846 28 894"
-    : "M190 145 C330 145 380 110 500 125 C550 132 570 145 600 145 C690 145 735 180 810 160 C890 140 930 145 1010 145";
+    ? "M36 72 V265 V487 V709 V856"
+    : "M112.5 37.5 H1087.5";
   const points = mobile
     ? [
-        { x: 28, y: 128 },
-        { x: 28, y: 265 },
-        { x: 28, y: 487 },
-        { x: 28, y: 709 },
-        { x: 28, y: 894 },
+        { x: 36, y: 72 },
+        { x: 36, y: 265 },
+        { x: 36, y: 487 },
+        { x: 36, y: 709 },
+        { x: 36, y: 856 },
       ]
     : [
-        { x: 190, y: 145 },
-        { x: 200, y: 145 },
-        { x: 600, y: 145 },
-        { x: 1000, y: 145 },
-        { x: 1010, y: 145 },
+        { x: 112.5, y: 37.5 },
+        { x: 200, y: 37.5 },
+        { x: 600, y: 37.5 },
+        { x: 1000, y: 37.5 },
+        { x: 1087.5, y: 37.5 },
       ];
 
   return (
     <svg
       aria-hidden="true"
-      viewBox={mobile ? "0 0 390 964" : "0 0 1200 200"}
+      viewBox={mobile ? "0 0 390 964" : "0 0 1200 104"}
       preserveAspectRatio="none"
       className={`pointer-events-none ${mobile ? "absolute inset-0 h-full w-full" : "block h-auto w-full"}`}
     >
-      {mobile ? (
-        <MobilePeople />
-      ) : (
-        <DesktopPeople
-          recipientReached={recipientReached}
-          reduceMotion={reduceMotion}
-          heartbeatProgress={heartbeatProgress}
-        />
-      )}
-      {mobile && (
-        <>
-          <motion.path
-            d="M215 842h18l6-8 8 16 9-20 8 14h25"
-            fill="none"
-            stroke="#E7000B"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{
-              pathLength: reduceMotion ? 1 : heartbeatProgress,
-              opacity: recipientReached || reduceMotion ? 1 : 0.2,
-            }}
-          />
-          <motion.path
-            d="M316 840c0-7 9-9 12-2 4-7 13-5 13 2 0 7-13 16-13 16s-12-9-12-16Z"
-            fill="#E7000B"
-            animate={
-              recipientReached && !reduceMotion
-                ? { scale: [1, 1.12, 1] }
-                : { scale: 1 }
-            }
-            transition={{
-              duration: 0.9,
-              repeat: recipientReached && !reduceMotion ? Infinity : 0,
-              ease: "easeInOut",
-            }}
-          />
-        </>
-      )}
       <path
         d={tubePath}
         fill="none"
@@ -1120,16 +1106,16 @@ function TransfusionScene({
         style={{ pathLength: reduceMotion ? 1 : progress }}
       />
       {[0, 1, 2].map((index) => {
-        const x = mobile ? 28 : [200, 600, 1000][index];
-        const y = mobile ? [265, 487, 709][index] : 145;
+        const x = mobile ? 36 : [200, 600, 1000][index];
+        const y = mobile ? [265, 487, 709][index] : 37.5;
         const fill = [nodeOne, nodeTwo, nodeThree][index];
         return (
           <g key={`step-node-${index}`}>
             {!mobile && (
-              <path d={`M${x} ${y + 9}V200`} stroke="#D7A6AE" strokeWidth="2" />
+              <path d={`M${x} ${y + 9}V104`} stroke="#D7A6AE" strokeWidth="2" />
             )}
             {mobile && (
-              <path d={`M${x} ${y}h28`} stroke="#D7A6AE" strokeWidth="2" />
+              <path d={`M${x} ${y}h12`} stroke="#D7A6AE" strokeWidth="2" />
             )}
             <circle
               cx={x}
@@ -1152,215 +1138,67 @@ function TransfusionScene({
               y={y}
               threshold={[0.2, 0.49, 0.77][index]}
               active={hoveredStep === index && !reduceMotion}
+              vertical={mobile}
             />
           </g>
         );
       })}
-      {reduceMotion
-        ? points
-            .slice(1, 4)
-            .map((point, index) => (
-              <circle
-                key={`static-cell-${index}`}
-                cx={point.x}
-                cy={point.y}
-                r="4"
-                fill="#7A0A1E"
-                opacity="0.55"
-              />
-            ))
-        : [0, 0.12, 0.24, 0.36].map((offset, index) => (
-            <FlowCell
-              key={`flow-cell-${index}`}
-              progress={progress}
-              points={points}
-              offset={offset}
-            />
-          ))}
+      {!reduceMotion &&
+        [0, 0.12, 0.24, 0.36].map((offset, index) => (
+          <FlowCell
+            key={`flow-cell-${index}`}
+            progress={progress}
+            points={points}
+            offset={offset}
+          />
+        ))}
     </svg>
   );
 }
 
-function DesktopPeople({
-  recipientReached,
+function ParticipantBadge({
+  label,
+  icon,
+  position,
   reduceMotion,
-  heartbeatProgress,
+  pulse = false,
 }: {
-  recipientReached: boolean;
+  label: string;
+  icon: ReactNode;
+  position: "desktop-left" | "desktop-right" | "mobile-top" | "mobile-bottom";
   reduceMotion: boolean;
-  heartbeatProgress: MotionValue<number>;
+  pulse?: boolean;
 }) {
-  return (
-    <>
-      <g aria-hidden="true">
-        <path
-          d="M22 155h132l-20-54-28-40"
-          fill="none"
-          stroke="#9B7E82"
-          strokeWidth="8"
-          strokeLinecap="round"
-        />
-        <path
-          d="M20 160h168"
-          stroke="#9B7E82"
-          strokeWidth="6"
-          strokeLinecap="round"
-        />
-        <circle cx="68" cy="89" r="19" fill="#E9BDAE" />
-        <path
-          d="M82 105c21-13 47-9 62 7l25 25-10 16-48-18-30 10-18-21 19-19Z"
-          fill="#7A0A1E"
-        />
-        <path
-          d="M132 116 164 145h26"
-          stroke="#E9BDAE"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <path
-          d="M104 139 78 153H48M131 142l23 13h22"
-          stroke="#263449"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-        <text
-          x="88"
-          y="190"
-          textAnchor="middle"
-          fill="#7A0A1E"
-          fontSize="15"
-          fontWeight="600"
-        >
-          Donor
-        </text>
-      </g>
-      <g aria-hidden="true">
-        <path
-          d="M1020 158h156M1020 158v-35h156v35M1030 166v10M1165 166v10"
-          fill="none"
-          stroke="#9B7E82"
-          strokeWidth="6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="1070" cy="103" r="18" fill="#E9BDAE" />
-        <path
-          d="M1049 126c14-12 35-13 51-3l32 20-11 18-49-7-23 9-17-19 17-18Z"
-          fill="#7A0A1E"
-        />
-        <path
-          d="M1048 139 1026 145h-16"
-          stroke="#E9BDAE"
-          strokeWidth="12"
-          strokeLinecap="round"
-        />
-        <motion.path
-          d="M1048 140 1026 146h-16"
-          stroke="#E7000B"
-          strokeWidth="3"
-          strokeLinecap="round"
-          style={{
-            pathLength: reduceMotion ? 1 : heartbeatProgress,
-            opacity: recipientReached || reduceMotion ? 1 : 0.25,
-          }}
-        />
-        <text
-          x="1090"
-          y="190"
-          textAnchor="middle"
-          fill="#7A0A1E"
-          fontSize="15"
-          fontWeight="600"
-        >
-          Recipient
-        </text>
-        <motion.path
-          d="M1118 93c0-9 12-12 16-3 5-9 17-6 17 3 0 9-17 20-17 20s-16-11-16-20Z"
-          fill="#E7000B"
-          animate={
-            recipientReached && !reduceMotion
-              ? { scale: [1, 1.12, 1] }
-              : { scale: 1 }
-          }
-          transition={{
-            duration: 0.9,
-            repeat: recipientReached && !reduceMotion ? Infinity : 0,
-            ease: "easeInOut",
-          }}
-        />
-      </g>
-    </>
-  );
-}
+  const mobile = position.startsWith("mobile");
+  const positionClass = {
+    "desktop-left": "left-0 top-0 w-36",
+    "desktop-right": "right-0 top-0 w-36",
+    "mobile-top": "left-[calc(9.2308%_-_36px)] top-0 w-[72px]",
+    "mobile-bottom": "bottom-[14px] left-[calc(9.2308%_-_36px)] w-[72px]",
+  }[position];
 
-function MobilePeople() {
   return (
-    <g aria-hidden="true">
-      <path
-        d="M48 105h126l-16-39-23-31"
-        fill="none"
-        stroke="#9B7E82"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-      <path
-        d="M48 110h150"
-        stroke="#9B7E82"
-        strokeWidth="5"
-        strokeLinecap="round"
-      />
-      <circle cx="86" cy="51" r="17" fill="#E9BDAE" />
-      <path
-        d="M101 65c20-10 40-5 51 8l21 22-10 12-42-13-25 10-14-17 19-22Z"
-        fill="#7A0A1E"
-      />
-      <path
-        d="M105 80 72 108 28 128"
-        stroke="#E9BDAE"
-        strokeWidth="11"
-        strokeLinecap="round"
-      />
-      <path
-        d="M124 103 99 111H70M151 104l18 8h22"
-        stroke="#263449"
-        strokeWidth="9"
-        strokeLinecap="round"
-      />
-      <text x="240" y="144" fill="#7A0A1E" fontSize="15" fontWeight="600">
-        Donor
-      </text>
-
-      <g transform="translate(0 80)">
-        <path
-          d="M50 819h148M50 819v-34h148v34M61 826v10M187 826v10"
-          fill="none"
-          stroke="#9B7E82"
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="160" cy="782" r="16" fill="#E9BDAE" />
-        <path
-          d="M139 800c13-9 32-8 44 2l22 14-9 12-36-7-20 8-14-14 13-15Z"
-          fill="#7A0A1E"
-        />
-        <path
-          d="M141 805 111 814H28"
-          stroke="#E9BDAE"
-          strokeWidth="10"
-          strokeLinecap="round"
-        />
-        <path
-          d="M148 825 125 836M177 825l14 11"
-          stroke="#263449"
-          strokeWidth="8"
-          strokeLinecap="round"
-        />
-        <text x="218" y="853" fill="#7A0A1E" fontSize="15" fontWeight="600">
-          Recipient
-        </text>
-      </g>
-    </g>
+    <div
+      aria-hidden="true"
+      className={`absolute z-10 flex flex-col items-center ${positionClass}`}
+    >
+      <motion.span
+        animate={
+          pulse && !reduceMotion ? { scale: [1, 1.06, 1] } : { scale: 1 }
+        }
+        transition={{
+          duration: 1.3,
+          repeat: pulse && !reduceMotion ? Infinity : 0,
+          ease: "easeInOut",
+        }}
+        className={`grid h-[72px] w-[72px] shrink-0 place-items-center rounded-full bg-[#FFE9EC] text-[#7A0A1E] ${mobile ? "" : "mx-auto"}`}
+      >
+        {icon}
+      </motion.span>
+      <span className="mt-1.5 text-center text-xs font-semibold leading-4 text-[#7A0A1E]">
+        {label}
+      </span>
+    </div>
   );
 }
 
@@ -1370,12 +1208,14 @@ function LocalFlowPulse({
   y,
   threshold,
   active,
+  vertical,
 }: {
   progress: MotionValue<number>;
   x: number;
   y: number;
   threshold: number;
   active: boolean;
+  vertical: boolean;
 }) {
   const visible = useTransform(
     progress,
@@ -1384,11 +1224,20 @@ function LocalFlowPulse({
   );
   return (
     <motion.circle
+      cx={x}
       cy={y}
       r="4"
       fill="#7A0A1E"
       initial={false}
-      animate={active ? { cx: [x - 34, x + 34, x - 34] } : { cx: x }}
+      animate={
+        active
+          ? vertical
+            ? { cy: [y - 34, y + 34, y - 34] }
+            : { cx: [x - 34, x + 34, x - 34] }
+          : vertical
+            ? { cy: y }
+            : { cx: x }
+      }
       transition={
         active
           ? { duration: 0.65, repeat: Infinity, ease: "linear" }

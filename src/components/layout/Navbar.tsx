@@ -180,7 +180,7 @@ export function Navbar({ visible = true }: NavbarProps) {
 
       {/* Mobile Navigation Drawer */}
       {mobileOpen && (
-        <div className="border-t border-[#E2E8F0] bg-white md:hidden animate-in fade-in slide-in-from-top-1 duration-[75ms]">
+        <div className="origin-top border-t border-[#E2E8F0] bg-white md:hidden animate-in fade-in zoom-in-95 slide-in-from-top-1 duration-200 motion-reduce:animate-none">
           <nav
             aria-label="Mobile"
             className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-4 sm:px-6"

@@ -21,19 +21,23 @@ import {
   useScroll,
   useSpring,
   useTransform,
+  useVelocity,
 } from "framer-motion";
 import {
   ArrowRight,
   CalendarDays,
   Check,
+  CheckCircle2,
   Clock3,
   Droplet,
+  Heart,
   HeartHandshake,
   Mail,
   MapPin,
   Phone,
   Search,
   Send,
+  LoaderCircle,
   ShieldCheck,
   Users,
 } from "lucide-react";
@@ -223,10 +227,13 @@ export function HomeSections() {
               <motion.div variants={reveal} whileHover={{ x: 3 }}>
                 <Link
                   href="/donation-requests"
-                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
+                  className="group inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
                 >
                   Browse all requests{" "}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    aria-hidden="true"
+                  />
                 </Link>
               </motion.div>
             </div>
@@ -289,10 +296,13 @@ export function HomeSections() {
                     </p>
                     <Link
                       href={`/donation-requests/${request.id}`}
-                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#E7000B] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
+                      className="group mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#E7000B] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
                     >
                       View request{" "}
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight
+                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                        aria-hidden="true"
+                      />
                     </Link>
                   </motion.article>
                 ))}
@@ -647,6 +657,7 @@ export function HomeSections() {
 }
 
 function ContactSection() {
+  const reduceMotion = useReducedMotion();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [message, setMessage] = useState("");
@@ -793,18 +804,70 @@ function ContactSection() {
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#E7000B] px-5 text-sm font-semibold text-white shadow-md shadow-red-900/10 transition hover:-translate-y-0.5 hover:bg-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-2"
+              className="relative isolate inline-flex h-11 overflow-hidden items-center justify-center gap-2 rounded-full bg-[#E7000B] px-5 text-sm font-semibold text-white shadow-md shadow-red-900/10 transition hover:-translate-y-0.5 hover:bg-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-2 disabled:cursor-wait disabled:hover:translate-y-0"
             >
-              <Send className="h-4 w-4" aria-hidden="true" />
-              {sending ? "Sending…" : "Send message"}
+              {sending ? (
+                <motion.span
+                  aria-hidden="true"
+                  animate={reduceMotion ? undefined : { rotate: 360 }}
+                  transition={{
+                    duration: 0.9,
+                    repeat: Infinity,
+                    ease: "linear",
+                  }}
+                  className="relative z-10"
+                >
+                  <LoaderCircle className="h-4 w-4" />
+                </motion.span>
+              ) : (
+                <Send className="relative z-10 h-4 w-4" aria-hidden="true" />
+              )}
+              <span className="relative z-10">
+                {sending ? "Sending…" : "Send message"}
+              </span>
+              {sending && !reduceMotion && (
+                <motion.span
+                  aria-hidden="true"
+                  initial={{ scaleX: 0, opacity: 0.6 }}
+                  animate={{ scaleX: [0, 0.7, 0.9], opacity: [0.6, 1, 0.7] }}
+                  transition={{
+                    duration: 1.5,
+                    repeat: Infinity,
+                    ease: "easeInOut",
+                  }}
+                  className="absolute inset-x-0 bottom-0 h-0.5 origin-left bg-white/75"
+                />
+              )}
             </button>
             {feedback && (
-              <p
+              <motion.p
+                key={`${feedback.type}-${feedback.message}`}
                 role={feedback.type === "error" ? "alert" : "status"}
+                initial={{ opacity: 0, y: 4 }}
+                animate={
+                  feedback.type === "error" && !reduceMotion
+                    ? { opacity: 1, y: 0, x: [0, -5, 5, -3, 3, 0] }
+                    : { opacity: 1, y: 0, x: 0 }
+                }
+                transition={{ duration: reduceMotion ? 0 : 0.4, ease }}
                 className={`text-xs ${feedback.type === "error" ? "text-rose-700" : "text-[#7A0A1E]"}`}
               >
+                {feedback.type === "success" && (
+                  <motion.span
+                    initial={reduceMotion ? false : { scale: 0.6, rotate: -20 }}
+                    animate={{ scale: 1, rotate: 0 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: "spring", stiffness: 450, damping: 18 }
+                    }
+                    className="mr-1 inline-flex align-[-3px]"
+                  >
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                  </motion.span>
+                )}
                 {feedback.message}
-              </p>
+              </motion.p>
             )}
           </div>
         </motion.form>
@@ -972,10 +1035,16 @@ function CountUp({ value }: { value: number }) {
 function DonorCard({ donor }: { donor: PublicDonor }) {
   const x = useSpring(0, { stiffness: 180, damping: 24, mass: 0.55 });
   const y = useSpring(0, { stiffness: 180, damping: 24, mass: 0.55 });
+  const velocityX = useVelocity(x);
+  const velocityY = useVelocity(y);
   const spotlightX = useSpring(0, { stiffness: 160, damping: 26, mass: 0.5 });
   const spotlightY = useSpring(0, { stiffness: 160, damping: 26, mass: 0.5 });
-  const rotateX = useTransform(y, [-1, 1], [4.5, -4.5]);
-  const rotateY = useTransform(x, [-1, 1], [-4.5, 4.5]);
+  const rotateX = useTransform([y, velocityY], (values: number[]) =>
+    Math.max(-6, Math.min(6, -values[0] * 4.5 - values[1] * 0.12)),
+  );
+  const rotateY = useTransform([x, velocityX], (values: number[]) =>
+    Math.max(-6, Math.min(6, values[0] * 4.5 + values[1] * 0.12)),
+  );
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
     if (
@@ -1130,6 +1199,16 @@ function CtaSection() {
           </motion.p>
         </div>
         <MagneticLink href="/register">
+          <motion.span
+            whileHover={
+              reduceMotion ? undefined : { scale: [1, 1.18, 0.96, 1.12] }
+            }
+            transition={{ duration: 0.45, ease }}
+            className="inline-flex text-[#E7000B]"
+            aria-hidden="true"
+          >
+            <Heart className="h-4 w-4 fill-[#E7000B]/15" />
+          </motion.span>
           Become a donor{" "}
           <ArrowRight
             className="h-4 w-4 transition-transform group-hover:translate-x-1"
@@ -1205,6 +1284,7 @@ function Faq({ question, answer }: { question: string; answer: string }) {
         <motion.span
           animate={{ rotate: open ? 45 : 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.28, ease }}
+          whileTap={reduceMotion ? undefined : { scaleX: 1.25, scaleY: 0.72 }}
           className="text-xl font-normal text-[#E7000B]"
           aria-hidden="true"
         >
@@ -1233,32 +1313,68 @@ function Faq({ question, answer }: { question: string; answer: string }) {
 }
 
 function CardSkeleton({ count }: { count: number }) {
+  const reduceMotion = useReducedMotion();
   return (
     <div
       className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       aria-label="Loading requests"
     >
       {Array.from({ length: count }, (_, index) => (
-        <div
+        <motion.div
           key={index}
-          className="h-48 rounded-xl border border-slate-200 bg-slate-50 motion-safe:animate-pulse"
-        />
+          initial={{ opacity: 0.55 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.28 }}
+          className="relative h-48 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+        >
+          {!reduceMotion && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ x: "-110%" }}
+              animate={{ x: "110%" }}
+              transition={{
+                duration: 1.45,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent"
+            />
+          )}
+        </motion.div>
       ))}
     </div>
   );
 }
 
 function DonorSkeleton() {
+  const reduceMotion = useReducedMotion();
   return (
     <div
       className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
       aria-label="Loading donors"
     >
       {[0, 1, 2].map((item) => (
-        <div
+        <motion.div
           key={item}
-          className="h-24 rounded-xl border border-slate-200 bg-slate-50 motion-safe:animate-pulse"
-        />
+          initial={{ opacity: 0.55 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.28 }}
+          className="relative h-24 overflow-hidden rounded-xl border border-slate-200 bg-slate-50"
+        >
+          {!reduceMotion && (
+            <motion.span
+              aria-hidden="true"
+              initial={{ x: "-110%" }}
+              animate={{ x: "110%" }}
+              transition={{
+                duration: 1.45,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+              className="absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-white/80 to-transparent"
+            />
+          )}
+        </motion.div>
       ))}
     </div>
   );

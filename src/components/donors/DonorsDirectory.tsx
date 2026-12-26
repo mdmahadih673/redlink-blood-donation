@@ -403,7 +403,7 @@ export default function DonorsDirectory() {
           className="sticky top-2 z-40 mb-5 rounded-[1.6rem] border border-[#EAD8DB] bg-white/95 p-3 shadow-[0_14px_34px_-24px_rgba(122,10,30,.45)] backdrop-blur-xl sm:p-4"
         >
           <div className="grid gap-2.5 md:grid-cols-2 xl:grid-cols-[minmax(180px,1.25fr)_minmax(140px,1fr)_minmax(130px,.9fr)_minmax(135px,.95fr)_auto]">
-            <label className="relative block md:col-span-2 xl:col-span-1">
+            <label className="relative z-0 block transition-[transform,filter] duration-200 focus-within:z-10 focus-within:scale-[1.015] focus-within:drop-shadow-[0_5px_12px_rgba(122,10,30,0.12)] motion-reduce:transition-none md:col-span-2 xl:col-span-1">
               <span className="sr-only">Search donor name</span>
               <Search
                 size={16}

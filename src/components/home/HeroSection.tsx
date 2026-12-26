@@ -111,13 +111,7 @@ export function HeroSection({ onReveal }: HeroSectionProps) {
               href="/search"
               className="inline-flex min-h-12 items-center justify-center rounded-md bg-[#DC2626] px-6 text-sm font-semibold text-white transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2"
             >
-              Find Blood Donors
-            </Link>
-            <Link
-              href="/register"
-              className="inline-flex min-h-12 items-center justify-center rounded-md border border-[#0F172A] bg-white px-6 text-sm font-semibold text-[#0F172A] transition-all duration-200 hover:-translate-y-0.5 hover:border-[#DC2626] hover:text-[#DC2626] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2"
-            >
-              Become a Donor
+              Find Blood Donor
             </Link>
           </div>
         </div>

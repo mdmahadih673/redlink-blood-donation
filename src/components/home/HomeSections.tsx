@@ -32,13 +32,16 @@ import {
   Droplet,
   Heart,
   HeartHandshake,
+  LockKeyhole,
   Mail,
   MapPin,
+  MessageCircleQuestion,
   Phone,
   Search,
   Send,
   LoaderCircle,
   ShieldCheck,
+  Stethoscope,
   Users,
 } from "lucide-react";
 import type { PublicDonationRequestsResponse } from "@/types/donation-request";
@@ -91,6 +94,8 @@ export function HomeSections() {
   const [donorsError, setDonorsError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
+  const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const reduceMotion = useReducedMotion();
   const howRef = useRef<HTMLElement>(null);
   const processRef = useRef<HTMLElement>(null);
   const { scrollYProgress: howProgress } = useScroll({
@@ -488,46 +493,102 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-white px-5 py-20 sm:px-8 md:py-24"
+          className="relative isolate overflow-hidden bg-[#FFE9EC] px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="faq-title"
         >
-          <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1.3fr]">
-            <div>
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-6 top-8 text-[#7A0A1E]/[0.055]"
+          >
+            <Droplet className="h-48 w-48 fill-current" />
+          </motion.span>
+          <motion.span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-12 right-[42%] text-[#7A0A1E]/[0.045]"
+          >
+            <Droplet className="h-20 w-20 fill-current" />
+          </motion.span>
+          <div className="relative z-10 mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1.3fr] lg:gap-14">
+            <div className="self-start lg:sticky lg:top-28">
               <SectionHeading
                 eyebrow="Good to know"
                 title="Frequently asked questions"
                 id="faq-title"
               />
-              <p className="mt-4 text-sm leading-6 text-slate-600">
-                Need help with an urgent request?{" "}
-                <Link
-                  className="font-semibold text-[#7A0A1E] underline underline-offset-4"
-                  href="/donation-requests"
-                >
-                  Browse donation requests
-                </Link>
-                .
+              <motion.svg
+                aria-hidden="true"
+                viewBox="0 0 230 40"
+                fill="none"
+                className="mt-4 h-9 w-52 max-w-full text-[#E7000B]"
+              >
+                <motion.path
+                  d="M2 22h49l12-13 13 25 15-31 14 27 11-8h28l11-12 12 24 13-19 9 7h19"
+                  stroke="currentColor"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0, opacity: 0.4 }}
+                  whileInView={{ pathLength: 1, opacity: 1 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: reduceMotion ? 0 : 1.2, ease }}
+                />
+              </motion.svg>
+              <p className="mt-3 max-w-sm text-sm leading-6 text-[#68434A]">
+                Need help with an urgent request?
               </p>
+              <Link
+                className="group mt-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-[#7A0A1E] px-5 text-sm font-semibold text-white shadow-md shadow-[#7A0A1E]/15 transition hover:-translate-y-0.5 hover:bg-[#5E0717] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7A0A1E] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FFE9EC]"
+                href="/donation-requests"
+              >
+                Browse donation requests
+                <ArrowRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                  aria-hidden="true"
+                />
+              </Link>
             </div>
             <motion.div
+              initial="hidden"
+              whileInView="visible"
+              viewport={sectionViewport}
               variants={staggeredReveal}
-              className="divide-y divide-slate-200 border-y border-slate-200"
+              className="space-y-3"
             >
               <Faq
+                icon={<MessageCircleQuestion className="h-5 w-5" />}
                 question="How do I respond to a donation request?"
                 answer="Open a request and confirm that you can help. The requester can then coordinate with you through the information provided in the confirmation flow."
+                open={openFaq === 0}
+                onToggle={() =>
+                  setOpenFaq((current) => (current === 0 ? null : 0))
+                }
               />
               <Faq
+                icon={<LockKeyhole className="h-5 w-5" />}
                 question="Can I see a donor's private contact details?"
                 answer="No. RedLink only shows public donor profile information. Contact details and medical information are not displayed in the donor directory."
+                open={openFaq === 1}
+                onToggle={() =>
+                  setOpenFaq((current) => (current === 1 ? null : 1))
+                }
               />
               <Faq
+                icon={<ShieldCheck className="h-5 w-5" />}
                 question="Does an available donor status mean they are medically eligible?"
                 answer="No. Availability is a donor's preference. Eligibility is assessed by trained healthcare staff at the donation centre."
+                open={openFaq === 2}
+                onToggle={() =>
+                  setOpenFaq((current) => (current === 2 ? null : 2))
+                }
               />
               <Faq
+                icon={<Stethoscope className="h-5 w-5" />}
                 question="What should I do before donating?"
                 answer="Follow the instructions from your donation centre. Its healthcare staff can give guidance that is appropriate for your circumstances."
+                open={openFaq === 3}
+                onToggle={() =>
+                  setOpenFaq((current) => (current === 3 ? null : 3))
+                }
               />
             </motion.div>
           </div>
@@ -1263,29 +1324,55 @@ function MagneticLink({
   );
 }
 
-function Faq({ question, answer }: { question: string; answer: string }) {
-  const [open, setOpen] = useState(false);
+function Faq({
+  icon,
+  question,
+  answer,
+  open,
+  onToggle,
+}: {
+  icon: ReactNode;
+  question: string;
+  answer: string;
+  open: boolean;
+  onToggle: () => void;
+}) {
   const panelId = useId();
   const reduceMotion = useReducedMotion();
 
   return (
     <motion.div
       variants={reveal}
-      className="border-b border-slate-200 last:border-0"
+      whileHover={reduceMotion ? undefined : { y: -2 }}
+      transition={{ duration: reduceMotion ? 0 : 0.22, ease }}
+      className={`group rounded-2xl border border-[#F3D9DC] border-l-4 bg-white p-4 shadow-[0_12px_30px_-24px_rgba(122,10,30,0.35)] transition-[border-color,box-shadow] duration-200 sm:p-5 ${open ? "border-l-[#7A0A1E] shadow-[0_18px_38px_-22px_rgba(122,10,30,0.27)]" : "border-l-transparent"}`}
     >
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
-        onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
+        onClick={onToggle}
+        className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl text-left text-sm font-semibold text-[#21151A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-4 focus-visible:ring-offset-white"
       >
-        <span>{question}</span>
+        <span className="flex min-w-0 items-center gap-3">
+          <motion.span
+            whileHover={reduceMotion ? undefined : { scale: 1.12 }}
+            transition={{ duration: 0.18 }}
+            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${open ? "bg-[#FFE9EC] text-[#7A0A1E]" : "bg-[#FFF4F5] text-[#7A0A1E] group-hover:bg-[#FFE9EC]"}`}
+          >
+            {icon}
+          </motion.span>
+          <span className="leading-6">{question}</span>
+        </span>
         <motion.span
-          animate={{ rotate: open ? 45 : 0 }}
+          animate={{
+            rotate: open ? 45 : 0,
+            backgroundColor: open ? "#7A0A1E" : "#FFE9EC",
+            color: open ? "#FFFFFF" : "#7A0A1E",
+          }}
           transition={{ duration: reduceMotion ? 0 : 0.28, ease }}
-          whileTap={reduceMotion ? undefined : { scaleX: 1.25, scaleY: 0.72 }}
-          className="text-xl font-normal text-[#E7000B]"
+          whileTap={reduceMotion ? undefined : { scaleX: 1.18, scaleY: 0.82 }}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-xl font-normal"
           aria-hidden="true"
         >
           +
@@ -1299,10 +1386,10 @@ function Faq({ question, answer }: { question: string; answer: string }) {
             initial={{ height: 0, opacity: 0 }}
             animate={{ height: "auto", opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 0.34, ease }}
+            transition={{ duration: reduceMotion ? 0 : 0.3, ease }}
             className="overflow-hidden"
           >
-            <p className="max-w-2xl pb-4 pr-8 text-sm leading-6 text-slate-600">
+            <p className="max-w-2xl pb-1 pl-[3.25rem] pr-4 pt-3 text-sm leading-6 text-[#68434A]">
               {answer}
             </p>
           </motion.div>

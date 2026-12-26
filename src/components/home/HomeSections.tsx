@@ -28,6 +28,7 @@ import {
   CalendarDays,
   Check,
   CheckCircle2,
+  ClipboardCheck,
   Clock3,
   Droplet,
   Heart,
@@ -97,25 +98,10 @@ export function HomeSections() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
   const reduceMotion = useReducedMotion();
   const howRef = useRef<HTMLElement>(null);
-  const processRef = useRef<HTMLElement>(null);
   const { scrollYProgress: howProgress } = useScroll({
     target: howRef,
     offset: ["start 78%", "end 36%"],
   });
-  const { scrollYProgress: processProgress } = useScroll({
-    target: processRef,
-    offset: ["start 82%", "end 32%"],
-  });
-  const processDropX = useTransform(
-    processProgress,
-    [0, 1],
-    ["1rem", "calc(100% - 1rem)"],
-  );
-  const processDropY = useTransform(
-    processProgress,
-    [0, 1],
-    ["0.25rem", "calc(100% - 1.25rem)"],
-  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -365,7 +351,6 @@ export function HomeSections() {
         </motion.section>
 
         <motion.section
-          ref={processRef}
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
@@ -384,55 +369,7 @@ export function HomeSections() {
                 guide you through screening, donation and aftercare.
               </p>
             </div>
-            <motion.ol
-              variants={staggeredReveal}
-              className="relative grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-            >
-              <motion.div
-                aria-hidden="true"
-                className="absolute bottom-4 left-3.5 top-4 w-px origin-top bg-[#F5C9CE] sm:hidden"
-                style={{ scaleY: processProgress }}
-              />
-              <motion.div
-                aria-hidden="true"
-                className="absolute left-4 right-4 top-3 hidden h-px origin-left bg-[#F5C9CE] sm:block"
-                style={{ scaleX: processProgress }}
-              />
-              <motion.span
-                aria-hidden="true"
-                className="absolute left-0 top-1 z-20 hidden text-[#E7000B] sm:block"
-                style={{ left: processDropX }}
-              >
-                <Droplet className="h-4 w-4 fill-[#FFE9EC]" />
-              </motion.span>
-              <motion.span
-                aria-hidden="true"
-                className="absolute left-1 top-0 z-20 text-[#E7000B] sm:hidden"
-                style={{ top: processDropY }}
-              >
-                <Droplet className="h-4 w-4 fill-[#FFE9EC]" />
-              </motion.span>
-              <ProcessStep
-                number="1"
-                title="Register"
-                text="Share your details with the donation centre when you arrive."
-              />
-              <ProcessStep
-                number="2"
-                title="Get screened"
-                text="The centre's healthcare staff will check your eligibility."
-              />
-              <ProcessStep
-                number="3"
-                title="Donate safely"
-                text="Follow the instructions of trained staff throughout donation."
-              />
-              <ProcessStep
-                number="4"
-                title="Rest and recover"
-                text="Take the refreshments and aftercare guidance offered by staff."
-              />
-            </motion.ol>
+            <ProcessCardStack reduceMotion={Boolean(reduceMotion)} />
           </div>
         </motion.section>
 
@@ -1007,25 +944,232 @@ function StepCard({
   );
 }
 
+function ProcessCardStack({ reduceMotion }: { reduceMotion: boolean }) {
+  const stackElementRef = useRef<HTMLOListElement | null>(null);
+  const [touchLayout, setTouchLayout] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [activeCard, setActiveCard] = useState<number | null>(null);
+  const [stageWidth, setStageWidth] = useState(0);
+  const stackLayout = !reduceMotion && !touchLayout;
+  const steps = [
+    {
+      number: "1",
+      icon: <ClipboardCheck className="h-6 w-6" />,
+      title: "Register",
+      text: "Share your details with the donation centre when you arrive.",
+    },
+    {
+      number: "2",
+      icon: <ShieldCheck className="h-6 w-6" />,
+      title: "Get screened",
+      text: "The centre's healthcare staff will check your eligibility.",
+    },
+    {
+      number: "3",
+      icon: <Droplet className="h-6 w-6" />,
+      title: "Donate safely",
+      text: "Follow the instructions of trained staff throughout donation.",
+    },
+    {
+      number: "4",
+      icon: <Heart className="h-6 w-6" />,
+      title: "Rest and recover",
+      text: "Take the refreshments and aftercare guidance offered by staff.",
+    },
+  ];
+
+  useEffect(() => {
+    const query = window.matchMedia("(hover: none), (pointer: coarse)");
+    const update = () => {
+      setTouchLayout(query.matches);
+      if (query.matches) setExpanded(false);
+    };
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, []);
+
+  useEffect(() => {
+    const element = stackElementRef.current;
+    if (!element) return;
+    const observer = new ResizeObserver(([entry]) => {
+      setStageWidth(entry.contentRect.width);
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  const leaveStack = (relatedTarget: EventTarget | null) => {
+    if (
+      relatedTarget instanceof Node &&
+      stackElementRef.current?.contains(relatedTarget)
+    ) {
+      return;
+    }
+    setExpanded(false);
+    setActiveCard(null);
+  };
+
+  return (
+    <motion.ol
+      ref={stackElementRef}
+      initial={{ opacity: 0, y: 12 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={sectionViewport}
+      onPointerEnter={(event) => {
+        if (stackLayout && event.pointerType === "mouse") setExpanded(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") leaveStack(event.relatedTarget);
+      }}
+      onFocusCapture={() => {
+        if (stackLayout) setExpanded(true);
+      }}
+      onBlurCapture={(event) => leaveStack(event.relatedTarget)}
+      className={
+        reduceMotion
+          ? "relative grid grid-cols-1 gap-3 sm:grid-cols-2"
+          : touchLayout
+            ? "relative grid grid-cols-1 gap-3 py-2"
+            : "relative h-[460px] w-full"
+      }
+      aria-label="Four steps in the donation process"
+    >
+      {steps.map((step, index) => (
+        <ProcessStep
+          key={step.number}
+          {...step}
+          index={index}
+          stageWidth={stageWidth}
+          stackLayout={stackLayout}
+          touchLayout={touchLayout}
+          expanded={expanded}
+          active={activeCard === index}
+          dimmed={activeCard !== null && activeCard !== index}
+          onFocusCard={() => {
+            if (stackLayout) {
+              setExpanded(true);
+              setActiveCard(index);
+            }
+          }}
+          onHoverStart={() => {
+            if (stackLayout) setActiveCard(index);
+          }}
+          onHoverEnd={() =>
+            setActiveCard((current) => (current === index ? null : current))
+          }
+        />
+      ))}
+    </motion.ol>
+  );
+}
+
 function ProcessStep({
   number,
+  icon,
   title,
   text,
+  index,
+  stageWidth,
+  stackLayout,
+  touchLayout,
+  expanded,
+  active,
+  dimmed,
+  onFocusCard,
+  onHoverStart,
+  onHoverEnd,
 }: {
   number: string;
+  icon: ReactNode;
   title: string;
   text: string;
+  index: number;
+  stageWidth: number;
+  stackLayout: boolean;
+  touchLayout: boolean;
+  expanded: boolean;
+  active: boolean;
+  dimmed: boolean;
+  onFocusCard: () => void;
+  onHoverStart: () => void;
+  onHoverEnd: () => void;
 }) {
+  const stackedX = [0, 3, 7, 11][index];
+  const stackedY = [0, -3, -6, -9][index];
+  const stackedRotation = [-6, -2, 2, 6][index];
+  const gridX = stageWidth / 4 + 4;
+  const gridY = 115;
+  const reducedMotion = useReducedMotion();
+
   return (
     <motion.li
-      variants={reveal}
-      whileHover={{ y: -3, transition: { duration: 0.22, ease } }}
-      className="relative z-10 rounded-xl border border-slate-200 bg-white p-4"
+      tabIndex={0}
+      role="group"
+      aria-label={`Step ${number}: ${title}`}
+      onFocus={onFocusCard}
+      onHoverStart={onHoverStart}
+      onHoverEnd={onHoverEnd}
+      animate={
+        stackLayout && stageWidth > 0
+          ? {
+              x: expanded ? (index % 2 === 0 ? -gridX : gridX) : stackedX,
+              y: expanded ? (index < 2 ? -gridY : gridY) : stackedY,
+              rotate: expanded ? 0 : stackedRotation,
+              width: expanded
+                ? Math.max(0, stageWidth / 2 - 8)
+                : Math.min(stageWidth, 464),
+              zIndex: expanded ? (active ? 50 : 10 + index) : 40 - index * 5,
+              opacity: dimmed ? 0.58 : 1,
+            }
+          : undefined
+      }
+      whileHover={
+        stackLayout
+          ? {
+              y: expanded ? (index < 2 ? -gridY : gridY) - 8 : stackedY - 8,
+              rotate: 0,
+              zIndex: 50,
+              borderColor: "#7A0A1E",
+              boxShadow: "0 18px 42px -18px rgba(122,10,30,0.36)",
+              opacity: 1,
+            }
+          : undefined
+      }
+      whileFocus={
+        stackLayout
+          ? {
+              rotate: 0,
+              zIndex: 50,
+              borderColor: "#7A0A1E",
+              boxShadow: "0 18px 42px -18px rgba(122,10,30,0.36)",
+              opacity: 1,
+            }
+          : undefined
+      }
+      transition={
+        reducedMotion
+          ? { duration: 0 }
+          : { type: "spring", stiffness: 260, damping: 25, mass: 0.7 }
+      }
+      style={
+        touchLayout
+          ? { zIndex: 10 + index }
+          : stackLayout
+            ? undefined
+            : { zIndex: 10 + index }
+      }
+      className={`rounded-2xl border border-[#E8DADD] bg-white p-5 shadow-[0_12px_34px_-24px_rgba(122,10,30,0.25)] outline-none focus-visible:ring-2 focus-visible:ring-[#7A0A1E] focus-visible:ring-offset-2 ${touchLayout ? "sticky top-20 min-h-[12rem]" : stackLayout ? "absolute left-1/2 top-1/2 h-[210px] w-[min(100%,29rem)] -translate-x-1/2 -translate-y-1/2" : "relative min-h-[12rem]"}`}
     >
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FFE9EC] text-xs font-bold text-[#7A0A1E]">
-        {number}
-      </span>
-      <h3 className="mt-3 font-semibold text-[#0F172A]">{title}</h3>
+      <div className="flex items-center justify-between">
+        <span className="text-4xl font-bold leading-none tracking-tight text-[#7A0A1E]">
+          {number.padStart(2, "0")}
+        </span>
+        <span className="grid h-11 w-11 place-items-center rounded-xl bg-[#FFE9EC] text-[#7A0A1E]">
+          {icon}
+        </span>
+      </div>
+      <h3 className="mt-3 text-lg font-semibold text-[#0F172A]">{title}</h3>
       <p className="mt-1.5 text-sm leading-5 text-slate-600">{text}</p>
     </motion.li>
   );

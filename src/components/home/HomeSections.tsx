@@ -68,6 +68,14 @@ const staggeredReveal = {
   hidden: {},
   visible: { transition: { staggerChildren: 0.13, delayChildren: 0.08 } },
 };
+const homeCardStagger = {
+  hidden: {},
+  visible: { transition: { staggerChildren: 0.12 } },
+};
+const staticReveal = {
+  hidden: { opacity: 1, y: 0 },
+  visible: { opacity: 1, y: 0 },
+};
 const howSteps = [
   {
     number: "01",
@@ -290,15 +298,19 @@ export function HomeSections() {
                 eyebrow="Help where it is needed"
                 title="Open donation requests"
                 id="urgent-requests-title"
+                reduceMotion={Boolean(reduceMotion)}
               />
-              <motion.div variants={reveal} whileHover={{ x: 3 }}>
+              <motion.div
+                variants={reduceMotion ? staticReveal : reveal}
+                whileHover={reduceMotion ? undefined : { x: 3 }}
+              >
                 <Link
                   href="/donation-requests"
-                  className="group inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
+                  className="group relative inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] after:absolute after:bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 hover:after:scale-x-100 focus-visible:after:scale-x-100 sm:self-auto motion-reduce:after:transition-none"
                 >
                   Browse all requests{" "}
                   <ArrowRight
-                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none"
                     aria-hidden="true"
                   />
                 </Link>
@@ -310,68 +322,18 @@ export function HomeSections() {
               <DataError onRetry={retryLoad} />
             ) : openRequests.length ? (
               <motion.div
-                variants={staggeredReveal}
+                variants={reduceMotion ? staticReveal : homeCardStagger}
                 initial="hidden"
                 whileInView="visible"
                 viewport={sectionViewport}
                 className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               >
                 {openRequests.map((request) => (
-                  <motion.article
+                  <RequestCard
                     key={request.id}
-                    variants={reveal}
-                    whileHover={{
-                      y: -6,
-                      scale: 1.012,
-                      transition: { duration: 0.22, ease },
-                    }}
-                    whileTap={{ scale: 0.99 }}
-                    style={{ transformPerspective: 900 }}
-                    className="rounded-2xl border border-[#F3D9DC] bg-white p-5 shadow-[0_12px_30px_-22px_rgba(122,10,30,0.45)] transition-colors hover:border-[#E7000B]/40 hover:shadow-[0_18px_38px_-22px_rgba(122,10,30,0.45)]"
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="text-xs font-semibold text-[#7A0A1E]">
-                          Blood needed
-                        </p>
-                        <h3 className="mt-1 text-lg font-semibold text-[#0F172A]">
-                          {request.recipientName}
-                        </h3>
-                      </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#FFE9EC] px-3 py-2 text-base font-bold text-[#7A0A1E]">
-                        <Droplet
-                          className="h-5 w-5 fill-[#E7000B]/15"
-                          aria-hidden="true"
-                        />
-                        {request.bloodGroup}
-                      </span>
-                    </div>
-                    <p className="mt-5 flex items-center gap-2 text-sm text-slate-600">
-                      <MapPin
-                        className="h-4 w-4 text-slate-400"
-                        aria-hidden="true"
-                      />
-                      {request.recipientUpazila}, {request.recipientDistrict}
-                    </p>
-                    <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
-                      <CalendarDays
-                        className="h-4 w-4 text-slate-400"
-                        aria-hidden="true"
-                      />
-                      {formatDonationDate(request.donationDate)}{" "}
-                      <span aria-hidden="true">·</span> {request.donationTime}
-                    </p>
-                    <Link
-                      href={`/donation-requests/${request.id}`}
-                      className="group mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#E7000B] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
-                    >
-                      View request{" "}
-                      <ArrowRight
-                        className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                        aria-hidden="true"
-                      />
-                    </Link>
-                  </motion.article>
+                    request={request}
+                    reduceMotion={Boolean(reduceMotion)}
+                  />
                 ))}
               </motion.div>
             ) : (
@@ -393,14 +355,21 @@ export function HomeSections() {
                 eyebrow="People ready to help"
                 title="Available donors"
                 id="featured-donors-title"
+                reduceMotion={Boolean(reduceMotion)}
               />
-              <motion.div variants={reveal} whileHover={{ x: 3 }}>
+              <motion.div
+                variants={reduceMotion ? staticReveal : reveal}
+                whileHover={reduceMotion ? undefined : { x: 3 }}
+              >
                 <Link
                   href="/search?donationAvailability=true"
-                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
+                  className="group relative inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] after:absolute after:bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 hover:after:scale-x-100 focus-visible:after:scale-x-100 sm:self-auto motion-reduce:after:transition-none"
                 >
                   Find a donor{" "}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight
+                    className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 group-focus-visible:translate-x-1 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
                 </Link>
               </motion.div>
             </div>
@@ -410,14 +379,18 @@ export function HomeSections() {
               <DataError onRetry={retryLoad} />
             ) : donors?.donors.length ? (
               <motion.div
-                variants={staggeredReveal}
+                variants={reduceMotion ? staticReveal : homeCardStagger}
                 initial="hidden"
                 whileInView="visible"
                 viewport={sectionViewport}
                 className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               >
                 {donors.donors.map((donor) => (
-                  <DonorCard key={donor.id} donor={donor} />
+                  <DonorCard
+                    key={donor.id}
+                    donor={donor}
+                    reduceMotion={Boolean(reduceMotion)}
+                  />
                 ))}
               </motion.div>
             ) : (
@@ -955,14 +928,16 @@ function SectionHeading({
   title,
   id,
   light = false,
+  reduceMotion = false,
 }: {
   eyebrow: string;
   title: string;
   id: string;
   light?: boolean;
+  reduceMotion?: boolean;
 }) {
   return (
-    <motion.div variants={reveal}>
+    <motion.div variants={reduceMotion ? staticReveal : reveal}>
       <p
         className={`text-sm font-semibold ${light ? "text-[#FFD7DD]" : "text-[#7A0A1E]"}`}
       >
@@ -975,6 +950,110 @@ function SectionHeading({
         {title}
       </h2>
     </motion.div>
+  );
+}
+
+function RequestCard({
+  request,
+  reduceMotion,
+}: {
+  request: PublicDonationRequestsResponse["requests"][number];
+  reduceMotion: boolean;
+}) {
+  const [active, setActive] = useState(false);
+  const detailsHref = `/donation-requests/${request.id}`;
+
+  return (
+    <motion.article
+      variants={reduceMotion ? staticReveal : reveal}
+      onHoverStart={() => setActive(true)}
+      onHoverEnd={() => setActive(false)}
+      onFocusCapture={() => setActive(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setActive(false);
+        }
+      }}
+      whileHover={
+        reduceMotion
+          ? undefined
+          : {
+              y: -8,
+              boxShadow: "0 24px 46px -27px rgba(122,10,30,.48)",
+              transition: { duration: 0.22, ease },
+            }
+      }
+      whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+      style={{ transformPerspective: 900 }}
+      className={`group relative isolate overflow-hidden rounded-2xl border border-[#F3D9DC] bg-white p-5 shadow-[0_12px_30px_-22px_rgba(122,10,30,0.45)] ${reduceMotion ? "transition-colors" : "transition-[border-color,box-shadow,transform] group-focus-within:-translate-y-2 group-focus-within:border-[#E7000B]/50 group-focus-within:shadow-[0_24px_46px_-27px_rgba(122,10,30,.48)]"}`}
+    >
+      <Link
+        href={detailsHref}
+        aria-label={`View donation request for ${request.recipientName}`}
+        className="absolute inset-0 z-0 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#E7000B]"
+      />
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-x-0 top-0 z-10 h-1 origin-left bg-[#7A0A1E] transition-transform duration-300 group-hover:translate-x-0 group-focus-within:translate-x-0 ${reduceMotion ? "translate-x-0" : "-translate-x-full"} motion-reduce:transition-none`}
+      />
+      <div className="pointer-events-none relative z-10">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold text-[#7A0A1E]">Blood needed</p>
+            <h3 className="mt-1 text-lg font-semibold text-[#0F172A]">
+              {request.recipientName}
+            </h3>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#FFE9EC] px-3 py-2 text-base font-bold text-[#7A0A1E] transition-colors duration-200 group-hover:bg-[#7A0A1E] group-hover:text-white group-focus-within:bg-[#7A0A1E] group-focus-within:text-white motion-reduce:transition-none">
+            <Droplet
+              className="h-5 w-5 fill-[#E7000B]/15 group-hover:fill-white group-focus-within:fill-white group-hover:animate-bounce group-focus-within:animate-bounce motion-reduce:animate-none"
+              aria-hidden="true"
+            />
+            {request.bloodGroup}
+          </span>
+        </div>
+        <p className="mt-5 flex items-center gap-2 text-sm text-slate-600">
+          <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
+          {request.recipientUpazila}, {request.recipientDistrict}
+        </p>
+        <p className="mt-2 flex items-center gap-2 text-sm text-slate-600">
+          <CalendarDays className="h-4 w-4 text-slate-400" aria-hidden="true" />
+          {formatDonationDate(request.donationDate)}{" "}
+          <span aria-hidden="true">·</span> {request.donationTime}
+        </p>
+      </div>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none relative z-10 mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition-colors group-hover:border-[#7A0A1E] group-hover:bg-[#7A0A1E] group-hover:text-white group-focus-within:border-[#7A0A1E] group-focus-within:bg-[#7A0A1E] group-focus-within:text-white motion-reduce:transition-none"
+      >
+        View request
+        <ArrowRight
+          className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-1 group-focus-within:translate-x-1 motion-reduce:transition-none"
+          aria-hidden="true"
+        />
+      </span>
+      <svg
+        aria-hidden="true"
+        viewBox="0 0 320 24"
+        preserveAspectRatio="none"
+        className="pointer-events-none absolute bottom-3 left-5 z-0 h-6 w-[calc(100%-2.5rem)]"
+      >
+        <motion.path
+          d="M1 12h66l12-8 12 16 12-20 13 18 10-6h182"
+          fill="none"
+          stroke="#E7000B"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          initial={false}
+          animate={{
+            pathLength: reduceMotion || active ? 1 : 0,
+            opacity: reduceMotion ? 0.12 : active ? 0.38 : 0,
+          }}
+          transition={{ duration: reduceMotion ? 0 : 0.42, ease }}
+        />
+      </svg>
+    </motion.article>
   );
 }
 
@@ -1579,7 +1658,16 @@ function CountUp({ value }: { value: number }) {
   );
 }
 
-function DonorCard({ donor }: { donor: PublicDonor }) {
+function DonorCard({
+  donor,
+  reduceMotion,
+}: {
+  donor: PublicDonor;
+  reduceMotion: boolean;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const active = hovered || focused;
   const x = useSpring(0, { stiffness: 180, damping: 24, mass: 0.55 });
   const y = useSpring(0, { stiffness: 180, damping: 24, mass: 0.55 });
   const velocityX = useVelocity(x);
@@ -1594,12 +1682,7 @@ function DonorCard({ donor }: { donor: PublicDonor }) {
   );
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    if (
-      event.pointerType !== "mouse" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
-      return;
-    }
+    if (event.pointerType !== "mouse" || reduceMotion) return;
     const bounds = event.currentTarget.getBoundingClientRect();
     const localX = event.clientX - bounds.left;
     const localY = event.clientY - bounds.top;
@@ -1617,66 +1700,124 @@ function DonorCard({ donor }: { donor: PublicDonor }) {
   };
 
   return (
-    <motion.article
-      variants={reveal}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={resetTilt}
-      style={{ rotateX, rotateY, transformPerspective: 900 }}
-      whileHover={{ borderColor: "#F5C9CE", transition: { duration: 0.2 } }}
-      className="group relative flex items-center gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+    <Link
+      href={`/search?donorId=${encodeURIComponent(donor.id)}`}
+      aria-label={`View ${donor.name}'s donor details`}
+      onFocus={() => setFocused(true)}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocused(false);
+        }
+      }}
+      className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-2"
     >
-      <motion.span
-        aria-hidden="true"
-        style={{ x: spotlightX, y: spotlightY }}
-        className="pointer-events-none absolute left-0 top-0 z-0 h-32 w-32 rounded-full bg-[#FEE2E2]/70 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-70 motion-reduce:transition-none"
-      />
-      <div className="relative h-14 w-14 shrink-0">
-        <span
+      <motion.article
+        variants={reduceMotion ? staticReveal : reveal}
+        onHoverStart={() => setHovered(true)}
+        onHoverEnd={() => setHovered(false)}
+        onPointerMove={handlePointerMove}
+        onPointerLeave={resetTilt}
+        style={{ rotateX, rotateY, transformPerspective: 900 }}
+        whileHover={
+          reduceMotion
+            ? undefined
+            : {
+                y: -8,
+                borderColor: "#F5C9CE",
+                boxShadow: "0 24px 46px -27px rgba(122,10,30,.42)",
+              }
+        }
+        whileTap={reduceMotion ? undefined : { scale: 0.99 }}
+        transition={{ duration: reduceMotion ? 0 : 0.22, ease }}
+        className={`relative flex items-center gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm ${reduceMotion ? "transition-colors" : "transition-[border-color,box-shadow,transform] group-focus-visible:-translate-y-2 group-focus-visible:border-[#F5C9CE] group-focus-visible:shadow-[0_24px_46px_-27px_rgba(122,10,30,.42)]"}`}
+      >
+        <motion.span
           aria-hidden="true"
-          className="absolute inset-0 scale-90 rounded-full border-2 border-[#E7000B]/40 opacity-0 transition duration-300 group-hover:scale-110 group-hover:opacity-100 motion-reduce:transition-none"
+          style={{ x: spotlightX, y: spotlightY }}
+          className="pointer-events-none absolute left-0 top-0 z-0 h-32 w-32 rounded-full bg-[#FEE2E2]/70 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-70 group-focus-visible:opacity-70 motion-reduce:transition-none"
         />
-        <div className="relative h-full w-full overflow-hidden rounded-full border border-slate-200 bg-[#FFE9EC]">
-          {donor.image ? (
-            <motion.img
-              src={donor.image}
-              alt=""
-              initial={{ scale: 1.16, opacity: 0.75 }}
-              whileInView={{ scale: 1, opacity: 1 }}
-              viewport={sectionViewport}
-              transition={{ duration: 0.75, ease }}
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <span
-              aria-hidden="true"
-              className="grid h-full w-full place-items-center text-lg font-semibold text-[#7A0A1E]"
-            >
-              {donor.name.slice(0, 1).toUpperCase()}
-            </span>
-          )}
-        </div>
-      </div>
-      <div className="relative z-10 min-w-0 flex-1">
-        <h3 className="truncate font-semibold text-[#0F172A]">{donor.name}</h3>
-        <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-          <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-          {[donor.upazila, donor.district].filter(Boolean).join(", ") ||
-            "Location not provided"}
-        </p>
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669]">
-          <span
-            className="h-1.5 w-1.5 rounded-full bg-[#059669] motion-safe:animate-pulse"
+        <div className="relative h-14 w-14 shrink-0">
+          <svg
             aria-hidden="true"
-          />
-          Available to donate
-        </p>
-      </div>
-      {donor.bloodGroup && (
-        <span className="rounded-md bg-[#FFE9EC] px-2.5 py-1.5 text-sm font-bold text-[#7A0A1E]">
-          {donor.bloodGroup}
-        </span>
-      )}
-    </motion.article>
+            viewBox="0 0 56 56"
+            className="pointer-events-none absolute -inset-1 h-16 w-16 -rotate-90 overflow-visible"
+          >
+            <motion.circle
+              cx="28"
+              cy="28"
+              r="26"
+              fill="none"
+              stroke={active ? "#7A0A1E" : "#E7000B"}
+              strokeWidth="2"
+              initial={false}
+              animate={{
+                pathLength: reduceMotion ? 1 : active ? 1 : 0,
+                opacity: reduceMotion ? (active ? 0.9 : 0.3) : active ? 1 : 0,
+              }}
+              transition={{ duration: reduceMotion ? 0 : 0.42, ease }}
+            />
+          </svg>
+          <div className="relative h-full w-full overflow-hidden rounded-full border border-slate-200 bg-[#FFE9EC]">
+            {donor.image ? (
+              <motion.img
+                src={donor.image}
+                alt=""
+                initial={reduceMotion ? false : { scale: 1.16, opacity: 0.75 }}
+                whileInView={
+                  reduceMotion ? undefined : { scale: 1, opacity: 1 }
+                }
+                viewport={sectionViewport}
+                transition={{ duration: reduceMotion ? 0 : 0.75, ease }}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <span
+                aria-hidden="true"
+                className="grid h-full w-full place-items-center text-lg font-semibold text-[#7A0A1E]"
+              >
+                {donor.name.slice(0, 1).toUpperCase()}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="relative z-10 min-w-0 flex-1">
+          <h3 className="truncate font-semibold text-[#0F172A]">
+            {donor.name}
+          </h3>
+          <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            {[donor.upazila, donor.district].filter(Boolean).join(", ") ||
+              "Location not provided"}
+          </p>
+          <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669]">
+            <motion.span
+              aria-hidden="true"
+              className="h-1.5 w-1.5 rounded-full bg-[#059669]"
+              animate={
+                reduceMotion
+                  ? undefined
+                  : { scale: [1, 1.35, 1], opacity: [0.75, 1, 0.75] }
+              }
+              transition={{
+                duration: 1.4,
+                repeat: Infinity,
+                ease: "easeInOut",
+              }}
+            />
+            Available to donate
+          </p>
+        </div>
+        {donor.bloodGroup && (
+          <motion.span
+            animate={{ scale: reduceMotion ? 1 : active ? 1.06 : 1 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18, ease }}
+            className={`rounded-md px-2.5 py-1.5 text-sm font-bold transition-colors motion-reduce:transition-none ${active ? "bg-[#7A0A1E] text-white" : "bg-[#FFE9EC] text-[#7A0A1E]"}`}
+          >
+            {donor.bloodGroup}
+          </motion.span>
+        )}
+      </motion.article>
+    </Link>
   );
 }
 

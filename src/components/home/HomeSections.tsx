@@ -1352,7 +1352,7 @@ function Faq({
         aria-expanded={open}
         aria-controls={panelId}
         onClick={onToggle}
-        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-5 rounded-xl text-left text-sm font-semibold text-[#21151A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-4 focus-visible:ring-offset-white"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-5 rounded-xl px-4 py-3 text-left text-sm font-semibold text-[#21151A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-4 focus-visible:ring-offset-white"
       >
         <span className="flex min-w-0 items-center gap-4">
           <motion.span

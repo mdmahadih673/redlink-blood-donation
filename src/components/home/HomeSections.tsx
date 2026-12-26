@@ -57,6 +57,28 @@ const staggeredReveal = {
   visible: { transition: { staggerChildren: 0.13, delayChildren: 0.08 } },
 };
 
+function requestIsStillOpen(
+  request: PublicDonationRequestsResponse["requests"][number],
+) {
+  const requestedAt = new Date(
+    `${request.donationDate} ${request.donationTime}`,
+  );
+  return (
+    Number.isNaN(requestedAt.getTime()) || requestedAt.getTime() > Date.now()
+  );
+}
+
+function formatDonationDate(value: string) {
+  const date = new Date(`${value}T00:00:00`);
+  return Number.isNaN(date.getTime())
+    ? value
+    : new Intl.DateTimeFormat("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+      }).format(date);
+}
+
 export function HomeSections() {
   const [requests, setRequests] =
     useState<PublicDonationRequestsResponse | null>(null);
@@ -75,6 +97,16 @@ export function HomeSections() {
     target: processRef,
     offset: ["start 82%", "end 32%"],
   });
+  const processDropX = useTransform(
+    processProgress,
+    [0, 1],
+    ["1rem", "calc(100% - 1rem)"],
+  );
+  const processDropY = useTransform(
+    processProgress,
+    [0, 1],
+    ["0.25rem", "calc(100% - 1.25rem)"],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -118,6 +150,7 @@ export function HomeSections() {
     setDonorsError(false);
     setRetry((value) => value + 1);
   };
+  const openRequests = requests?.requests.filter(requestIsStillOpen) ?? [];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -127,7 +160,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-white px-5 py-16 sm:px-8 md:py-20"
+          className="bg-white px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="how-it-works-title"
         >
           <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.7fr_1.3fr]">
@@ -148,7 +181,7 @@ export function HomeSections() {
             >
               <motion.div
                 aria-hidden="true"
-                className="absolute bottom-8 left-6 top-8 w-px origin-top bg-[#FECACA]"
+                className="absolute bottom-8 left-6 top-8 w-px origin-top bg-[#F5C9CE]"
                 style={{ scaleY: howProgress }}
               />
               <StepCard
@@ -177,7 +210,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-[#F8FAFC] px-5 py-16 sm:px-8 md:py-20"
+          className="bg-[#FFF8F8] px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="urgent-requests-title"
         >
           <div className="mx-auto max-w-7xl">
@@ -190,7 +223,7 @@ export function HomeSections() {
               <motion.div variants={reveal} whileHover={{ x: 3 }}>
                 <Link
                   href="/donation-requests"
-                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#B91C1C] transition hover:gap-3 sm:self-auto"
+                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
                 >
                   Browse all requests{" "}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -201,7 +234,7 @@ export function HomeSections() {
               <CardSkeleton count={3} />
             ) : requestsError ? (
               <DataError onRetry={retryLoad} />
-            ) : requests?.requests.length ? (
+            ) : openRequests.length ? (
               <motion.div
                 variants={staggeredReveal}
                 initial="hidden"
@@ -209,7 +242,7 @@ export function HomeSections() {
                 viewport={sectionViewport}
                 className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
               >
-                {requests.requests.map((request) => (
+                {openRequests.map((request) => (
                   <motion.article
                     key={request.id}
                     variants={reveal}
@@ -220,19 +253,22 @@ export function HomeSections() {
                     }}
                     whileTap={{ scale: 0.99 }}
                     style={{ transformPerspective: 900 }}
-                    className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm transition-colors hover:border-red-200"
+                    className="rounded-2xl border border-[#F3D9DC] bg-white p-5 shadow-[0_12px_30px_-22px_rgba(122,10,30,0.45)] transition-colors hover:border-[#E7000B]/40 hover:shadow-[0_18px_38px_-22px_rgba(122,10,30,0.45)]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-[#DC2626]">
+                        <p className="text-xs font-semibold text-[#7A0A1E]">
                           Blood needed
                         </p>
                         <h3 className="mt-1 text-lg font-semibold text-[#0F172A]">
                           {request.recipientName}
                         </h3>
                       </div>
-                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#FEF2F2] px-2.5 py-1.5 text-sm font-bold text-[#B91C1C]">
-                        <Droplet className="h-4 w-4" aria-hidden="true" />
+                      <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[#FFE9EC] px-3 py-2 text-base font-bold text-[#7A0A1E]">
+                        <Droplet
+                          className="h-5 w-5 fill-[#E7000B]/15"
+                          aria-hidden="true"
+                        />
                         {request.bloodGroup}
                       </span>
                     </div>
@@ -248,12 +284,12 @@ export function HomeSections() {
                         className="h-4 w-4 text-slate-400"
                         aria-hidden="true"
                       />
-                      {request.donationDate} <span aria-hidden="true">·</span>{" "}
-                      {request.donationTime}
+                      {formatDonationDate(request.donationDate)}{" "}
+                      <span aria-hidden="true">·</span> {request.donationTime}
                     </p>
                     <Link
                       href={`/donation-requests/${request.id}`}
-                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#DC2626] hover:text-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                      className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-md border border-slate-200 px-3 text-sm font-semibold text-[#0F172A] transition hover:border-[#E7000B] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
                     >
                       View request{" "}
                       <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -271,7 +307,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-white px-5 py-16 sm:px-8 md:py-20"
+          className="bg-white px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="featured-donors-title"
         >
           <div className="mx-auto max-w-7xl">
@@ -284,7 +320,7 @@ export function HomeSections() {
               <motion.div variants={reveal} whileHover={{ x: 3 }}>
                 <Link
                   href="/search?donationAvailability=true"
-                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#B91C1C] transition hover:gap-3 sm:self-auto"
+                  className="inline-flex min-h-10 items-center gap-2 self-start text-sm font-semibold text-[#7A0A1E] transition hover:gap-3 sm:self-auto"
                 >
                   Find a donor{" "}
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -318,7 +354,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="border-y border-slate-200 bg-[#F8FAFC] px-5 py-16 sm:px-8 md:py-20"
+          className="border-y border-[#F3D9DC] bg-[#FFF8F8] px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="process-title"
         >
           <div className="mx-auto grid max-w-7xl gap-10 lg:grid-cols-[0.65fr_1.35fr] lg:items-center">
@@ -339,14 +375,28 @@ export function HomeSections() {
             >
               <motion.div
                 aria-hidden="true"
-                className="absolute bottom-4 left-3.5 top-4 w-px origin-top bg-[#FECACA] sm:hidden"
+                className="absolute bottom-4 left-3.5 top-4 w-px origin-top bg-[#F5C9CE] sm:hidden"
                 style={{ scaleY: processProgress }}
               />
               <motion.div
                 aria-hidden="true"
-                className="absolute left-4 right-4 top-3 hidden h-px origin-left bg-[#FECACA] sm:block"
+                className="absolute left-4 right-4 top-3 hidden h-px origin-left bg-[#F5C9CE] sm:block"
                 style={{ scaleX: processProgress }}
               />
+              <motion.span
+                aria-hidden="true"
+                className="absolute left-0 top-1 z-20 hidden text-[#E7000B] sm:block"
+                style={{ left: processDropX }}
+              >
+                <Droplet className="h-4 w-4 fill-[#FFE9EC]" />
+              </motion.span>
+              <motion.span
+                aria-hidden="true"
+                className="absolute left-1 top-0 z-20 text-[#E7000B] sm:hidden"
+                style={{ top: processDropY }}
+              >
+                <Droplet className="h-4 w-4 fill-[#FFE9EC]" />
+              </motion.span>
               <ProcessStep
                 number="1"
                 title="Register"
@@ -375,7 +425,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-white px-5 py-16 sm:px-8 md:py-20"
+          className="bg-[#7A0A1E] px-5 py-16 text-white sm:px-8 md:py-20"
           aria-labelledby="impact-title"
         >
           <div className="mx-auto max-w-7xl">
@@ -383,6 +433,7 @@ export function HomeSections() {
               eyebrow="A community that shows up"
               title="RedLink at a glance"
               id="impact-title"
+              light
             />
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
               <ImpactCard
@@ -414,7 +465,7 @@ export function HomeSections() {
               />
             </div>
             {(requestsError || donorsError) && (
-              <p className="mt-4 text-xs text-slate-500">
+              <p className="mt-4 text-xs text-white/70">
                 Some live totals are temporarily unavailable.
               </p>
             )}
@@ -427,7 +478,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="bg-white px-5 py-16 sm:px-8 md:py-20"
+          className="bg-white px-5 py-20 sm:px-8 md:py-24"
           aria-labelledby="faq-title"
         >
           <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.7fr_1.3fr]">
@@ -440,7 +491,7 @@ export function HomeSections() {
               <p className="mt-4 text-sm leading-6 text-slate-600">
                 Need help with an urgent request?{" "}
                 <Link
-                  className="font-semibold text-[#B91C1C] underline underline-offset-4"
+                  className="font-semibold text-[#7A0A1E] underline underline-offset-4"
                   href="/donation-requests"
                 >
                   Browse donation requests
@@ -478,7 +529,7 @@ export function HomeSections() {
           initial="hidden"
           whileInView="visible"
           viewport={sectionViewport}
-          className="border-t border-slate-200 bg-white px-5 py-10 sm:px-8"
+          className="border-t border-slate-200 bg-white px-5 pb-32 pt-10 sm:px-8 md:pb-16"
         >
           <motion.div
             variants={staggeredReveal}
@@ -489,7 +540,7 @@ export function HomeSections() {
                 href="/"
                 className="text-xl font-bold tracking-tight text-[#0F172A]"
               >
-                Red<span className="text-[#DC2626]">Link</span>
+                Red<span className="text-[#E7000B]">Link</span>
               </Link>
               <p className="mt-3 max-w-sm text-sm leading-6 text-slate-600">
                 Connecting blood donors with people and communities in need.
@@ -500,7 +551,7 @@ export function HomeSections() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="RedLink on X (opens in a new tab)"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition duration-300 hover:-translate-y-1 hover:border-[#E7000B] hover:bg-[#FFE9EC] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -521,9 +572,13 @@ export function HomeSections() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook profile (opens in a new tab)"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition duration-300 hover:-translate-y-1 hover:border-[#E7000B] hover:bg-[#FFE9EC] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
                 >
-                  <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 24 24"
+                    className="h-4 w-4"
+                    aria-hidden="true"
+                  >
                     <path
                       fill="currentColor"
                       d="M13.4 21v-8.2h2.8l.4-3.2h-3.2V7.5c0-.9.3-1.5 1.6-1.5h1.7V3.1C15.9 3 15 3 14 3c-3 0-5 1.8-5 5v1.7H6v3.2h3V21h4.4Z"
@@ -535,7 +590,7 @@ export function HomeSections() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram profile (opens in a new tab)"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition hover:border-slate-400 hover:text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200 text-slate-600 transition duration-300 hover:-translate-y-1 hover:border-[#E7000B] hover:bg-[#FFE9EC] hover:text-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
                 >
                   <svg
                     viewBox="0 0 24 24"
@@ -547,7 +602,13 @@ export function HomeSections() {
                   >
                     <rect x="3" y="3" width="18" height="18" rx="5" />
                     <circle cx="12" cy="12" r="4" />
-                    <circle cx="17.5" cy="6.5" r="0.9" fill="currentColor" stroke="none" />
+                    <circle
+                      cx="17.5"
+                      cy="6.5"
+                      r="0.9"
+                      fill="currentColor"
+                      stroke="none"
+                    />
                   </svg>
                 </a>
               </div>
@@ -608,7 +669,10 @@ function ContactSection() {
       });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error(result?.message || "Your message could not be sent. Please try again.");
+        throw new Error(
+          result?.message ||
+            "Your message could not be sent. Please try again.",
+        );
       }
       setFeedback({
         type: "success",
@@ -631,13 +695,20 @@ function ContactSection() {
   };
 
   return (
-    <section
+    <motion.section
+      initial="hidden"
+      whileInView="visible"
+      viewport={sectionViewport}
+      variants={staggeredReveal}
       id="contact"
-      className="bg-[#F8FAFC] px-5 py-16 sm:px-8 md:py-20"
+      className="bg-[#FFF8F8] px-5 py-16 sm:px-8 md:py-20"
       aria-labelledby="contact-title"
     >
-      <div className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr]">
-        <div>
+      <motion.div
+        variants={staggeredReveal}
+        className="mx-auto grid max-w-7xl gap-8 lg:grid-cols-[0.8fr_1.2fr]"
+      >
+        <motion.div variants={reveal}>
           <SectionHeading
             eyebrow="We’re here to help"
             title="Contact us"
@@ -649,67 +720,80 @@ function ContactSection() {
           <div className="mt-6 space-y-3 text-sm">
             <a
               href="tel:01575309863"
-              className="flex w-fit items-center gap-2 font-medium text-slate-700 transition hover:text-[#B91C1C]"
+              className="flex w-fit items-center gap-2 font-medium text-slate-700 transition hover:text-[#7A0A1E]"
             >
-              <Phone className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+              <Phone className="h-4 w-4 text-[#E7000B]" aria-hidden="true" />
               01575309863
             </a>
             <span className="flex w-fit items-center gap-2 font-medium text-slate-700">
-              <Mail className="h-4 w-4 text-[#DC2626]" aria-hidden="true" />
+              <Mail className="h-4 w-4 text-[#E7000B]" aria-hidden="true" />
               mdmahadih673@gmail.com
             </span>
           </div>
-        </div>
+        </motion.div>
 
-        <form
+        <motion.form
+          variants={reveal}
           onSubmit={submit}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
+          className="rounded-3xl border border-[#F3D9DC] bg-white p-5 shadow-[0_24px_70px_-45px_rgba(122,10,30,0.35)] sm:p-7"
         >
           <div className="grid gap-4 sm:grid-cols-2">
-            <label className="text-xs font-semibold text-slate-600">
-              Your name
+            <label className="group relative block text-xs font-semibold text-slate-600">
               <input
+                id="contact-name"
                 required
                 disabled={sending}
                 maxLength={100}
                 autoComplete="name"
+                placeholder=" "
                 value={name}
                 onChange={(event) => setName(event.target.value)}
-                className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+                className="peer h-14 w-full rounded-xl border border-slate-200 bg-white px-3 pb-1 pt-5 text-sm text-[#0F172A] outline-none transition placeholder:text-transparent focus:border-[#E7000B] focus:ring-4 focus:ring-[#E7000B]/10"
               />
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 transition-all peer-focus:top-3 peer-focus:translate-y-0 peer-focus:text-[10px] peer-focus:text-[#7A0A1E] peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[10px]">
+                Your name
+              </span>
             </label>
-            <label className="text-xs font-semibold text-slate-600">
-              Email address
+            <label className="group relative block text-xs font-semibold text-slate-600">
               <input
+                id="contact-email"
                 required
                 disabled={sending}
                 type="email"
                 maxLength={254}
                 autoComplete="email"
+                placeholder=" "
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
-                className="mt-1.5 h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+                className="peer h-14 w-full rounded-xl border border-slate-200 bg-white px-3 pb-1 pt-5 text-sm text-[#0F172A] outline-none transition placeholder:text-transparent focus:border-[#E7000B] focus:ring-4 focus:ring-[#E7000B]/10"
               />
+              <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-slate-500 transition-all peer-focus:top-3 peer-focus:translate-y-0 peer-focus:text-[10px] peer-focus:text-[#7A0A1E] peer-[:not(:placeholder-shown)]:top-3 peer-[:not(:placeholder-shown)]:translate-y-0 peer-[:not(:placeholder-shown)]:text-[10px]">
+                Email address
+              </span>
             </label>
           </div>
-          <label className="mt-4 block text-xs font-semibold text-slate-600">
-            Message
+          <label className="group relative mt-4 block text-xs font-semibold text-slate-600">
             <textarea
+              id="contact-message"
               required
               disabled={sending}
               minLength={5}
               maxLength={5000}
               rows={5}
+              placeholder=" "
               value={message}
               onChange={(event) => setMessage(event.target.value)}
-              className="mt-1.5 w-full resize-y rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-[#0F172A] outline-none transition focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10"
+              className="peer w-full resize-y rounded-xl border border-slate-200 bg-white px-3 pb-3 pt-7 text-sm text-[#0F172A] outline-none transition placeholder:text-transparent focus:border-[#E7000B] focus:ring-4 focus:ring-[#E7000B]/10"
             />
+            <span className="pointer-events-none absolute left-3 top-4 text-sm text-slate-500 transition-all peer-focus:top-2 peer-focus:text-[10px] peer-focus:text-[#7A0A1E] peer-[:not(:placeholder-shown)]:top-2 peer-[:not(:placeholder-shown)]:text-[10px]">
+              Message
+            </span>
           </label>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button
               type="submit"
               disabled={sending}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-[#DC2626] px-4 text-sm font-semibold text-white transition hover:bg-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2"
+              className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#E7000B] px-5 text-sm font-semibold text-white shadow-md shadow-red-900/10 transition hover:-translate-y-0.5 hover:bg-[#7A0A1E] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-2"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               {sending ? "Sending…" : "Send message"}
@@ -717,15 +801,15 @@ function ContactSection() {
             {feedback && (
               <p
                 role={feedback.type === "error" ? "alert" : "status"}
-                className={`text-xs ${feedback.type === "error" ? "text-rose-700" : "text-emerald-700"}`}
+                className={`text-xs ${feedback.type === "error" ? "text-rose-700" : "text-[#7A0A1E]"}`}
               >
                 {feedback.message}
               </p>
             )}
           </div>
-        </form>
-      </div>
-    </section>
+        </motion.form>
+      </motion.div>
+    </motion.section>
   );
 }
 
@@ -733,19 +817,23 @@ function SectionHeading({
   eyebrow,
   title,
   id,
+  light = false,
 }: {
   eyebrow: string;
   title: string;
   id: string;
+  light?: boolean;
 }) {
   return (
     <motion.div variants={reveal}>
-      <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#DC2626]">
+      <p
+        className={`text-sm font-semibold ${light ? "text-[#FFD7DD]" : "text-[#7A0A1E]"}`}
+      >
         {eyebrow}
       </p>
       <h2
         id={id}
-        className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl"
+        className={`mt-2 text-2xl font-bold tracking-tight sm:text-3xl ${light ? "text-white" : "text-[#21151A]"}`}
       >
         {title}
       </h2>
@@ -771,9 +859,18 @@ function StepCard({
       className="relative z-10 flex gap-4 rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-red-200 sm:gap-5 sm:p-6"
     >
       <div className="flex shrink-0 flex-col items-center gap-2">
-        <span className="grid h-12 w-12 place-items-center rounded-full border border-[#FECACA] bg-white text-[#DC2626]">
+        <motion.span
+          whileInView={{
+            backgroundColor: "#FFE9EC",
+            scale: 1.05,
+            boxShadow: "0 0 0 7px rgba(231,0,11,0.06)",
+          }}
+          viewport={sectionViewport}
+          transition={{ duration: 0.35, ease }}
+          className="grid h-12 w-12 place-items-center rounded-full border border-[#F5C9CE] bg-white text-[#E7000B]"
+        >
           {icon}
-        </span>
+        </motion.span>
         <span className="text-xs font-semibold tracking-wider text-slate-400">
           {number}
         </span>
@@ -801,7 +898,7 @@ function ProcessStep({
       whileHover={{ y: -3, transition: { duration: 0.22, ease } }}
       className="relative z-10 rounded-xl border border-slate-200 bg-white p-4"
     >
-      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FEF2F2] text-xs font-bold text-[#B91C1C]">
+      <span className="grid h-7 w-7 place-items-center rounded-full bg-[#FFE9EC] text-xs font-bold text-[#7A0A1E]">
         {number}
       </span>
       <h3 className="mt-3 font-semibold text-[#0F172A]">{title}</h3>
@@ -822,15 +919,15 @@ function ImpactCard({
   return (
     <motion.article
       variants={reveal}
-      whileInView={{ borderColor: "#FECACA" }}
+      whileInView={{ borderColor: "rgba(255,255,255,0.3)" }}
       viewport={sectionViewport}
       transition={{ duration: 0.65, ease }}
-      className="rounded-xl border border-slate-200 p-5"
+      className="rounded-2xl border border-white/15 bg-white/[0.07] p-5 backdrop-blur-sm"
     >
-      <span className="grid h-10 w-10 place-items-center rounded-lg bg-[#F8FAFC] text-[#DC2626]">
+      <span className="grid h-10 w-10 place-items-center rounded-xl bg-white/10 text-[#FFD7DD]">
         {icon}
       </span>
-      <p className="mt-5 text-3xl font-bold tracking-tight text-[#0F172A]">
+      <p className="mt-5 text-3xl font-bold tracking-tight text-white">
         {value === null ? (
           <span
             className="inline-block h-8 w-16 rounded bg-slate-100 motion-safe:animate-pulse"
@@ -842,7 +939,7 @@ function ImpactCard({
           value
         )}
       </p>
-      <p className="mt-1 text-sm text-slate-600">{label}</p>
+      <p className="mt-1 text-sm text-white/75">{label}</p>
     </motion.article>
   );
 }
@@ -909,7 +1006,7 @@ function DonorCard({ donor }: { donor: PublicDonor }) {
       onPointerMove={handlePointerMove}
       onPointerLeave={resetTilt}
       style={{ rotateX, rotateY, transformPerspective: 900 }}
-      whileHover={{ borderColor: "#FECACA", transition: { duration: 0.2 } }}
+      whileHover={{ borderColor: "#F5C9CE", transition: { duration: 0.2 } }}
       className="group relative flex items-center gap-4 overflow-hidden rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
     >
       <motion.span
@@ -917,25 +1014,31 @@ function DonorCard({ donor }: { donor: PublicDonor }) {
         style={{ x: spotlightX, y: spotlightY }}
         className="pointer-events-none absolute left-0 top-0 z-0 h-32 w-32 rounded-full bg-[#FEE2E2]/70 opacity-0 blur-2xl transition-opacity duration-300 group-hover:opacity-70 motion-reduce:transition-none"
       />
-      <div className="h-14 w-14 shrink-0 overflow-hidden rounded-full border border-slate-200 bg-[#FEF2F2]">
-        {donor.image ? (
-          <motion.img
-            src={donor.image}
-            alt=""
-            initial={{ scale: 1.16, opacity: 0.75 }}
-            whileInView={{ scale: 1, opacity: 1 }}
-            viewport={sectionViewport}
-            transition={{ duration: 0.75, ease }}
-            className="h-full w-full object-cover"
-          />
-        ) : (
-          <span
-            aria-hidden="true"
-            className="grid h-full w-full place-items-center text-lg font-semibold text-[#B91C1C]"
-          >
-            {donor.name.slice(0, 1).toUpperCase()}
-          </span>
-        )}
+      <div className="relative h-14 w-14 shrink-0">
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 scale-90 rounded-full border-2 border-[#E7000B]/40 opacity-0 transition duration-300 group-hover:scale-110 group-hover:opacity-100 motion-reduce:transition-none"
+        />
+        <div className="relative h-full w-full overflow-hidden rounded-full border border-slate-200 bg-[#FFE9EC]">
+          {donor.image ? (
+            <motion.img
+              src={donor.image}
+              alt=""
+              initial={{ scale: 1.16, opacity: 0.75 }}
+              whileInView={{ scale: 1, opacity: 1 }}
+              viewport={sectionViewport}
+              transition={{ duration: 0.75, ease }}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <span
+              aria-hidden="true"
+              className="grid h-full w-full place-items-center text-lg font-semibold text-[#7A0A1E]"
+            >
+              {donor.name.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+        </div>
       </div>
       <div className="relative z-10 min-w-0 flex-1">
         <h3 className="truncate font-semibold text-[#0F172A]">{donor.name}</h3>
@@ -944,16 +1047,16 @@ function DonorCard({ donor }: { donor: PublicDonor }) {
           {[donor.upazila, donor.district].filter(Boolean).join(", ") ||
             "Location not provided"}
         </p>
-        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700">
+        <p className="mt-2 inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669]">
           <span
-            className="h-1.5 w-1.5 rounded-full bg-emerald-600"
+            className="h-1.5 w-1.5 rounded-full bg-[#059669] motion-safe:animate-pulse"
             aria-hidden="true"
           />
           Available to donate
         </p>
       </div>
       {donor.bloodGroup && (
-        <span className="rounded-md bg-[#FEF2F2] px-2.5 py-1.5 text-sm font-bold text-[#B91C1C]">
+        <span className="rounded-md bg-[#FFE9EC] px-2.5 py-1.5 text-sm font-bold text-[#7A0A1E]">
           {donor.bloodGroup}
         </span>
       )}
@@ -987,18 +1090,18 @@ function CtaSection() {
       initial="hidden"
       whileInView="visible"
       viewport={sectionViewport}
-      className="relative isolate overflow-hidden bg-[#FEF2F2] px-5 py-14 sm:px-8 md:py-16"
+      className="relative isolate overflow-hidden bg-[#E7000B] px-5 py-16 text-white sm:px-8 md:py-20"
       aria-labelledby="join-donors-title"
     >
       <motion.div
         aria-hidden="true"
         style={parallaxEnabled ? { y: parallaxY } : { y: 0 }}
-        className="pointer-events-none absolute -right-12 -top-24 z-0 h-72 w-72 rounded-full border border-[#FECACA] sm:right-12"
+        className="pointer-events-none absolute -right-12 -top-24 z-0 h-72 w-72 rounded-full border border-white/20 sm:right-12"
       />
       <motion.div
         aria-hidden="true"
         style={parallaxEnabled ? { y: secondaryParallaxY } : { y: 0 }}
-        className="pointer-events-none absolute -bottom-36 left-[8%] z-0 h-64 w-64 rounded-full border border-[#FECACA]"
+        className="pointer-events-none absolute -bottom-36 left-[8%] z-0 h-64 w-64 rounded-full border border-white/15"
       />
       <motion.div
         variants={staggeredReveal}
@@ -1007,27 +1110,31 @@ function CtaSection() {
         <div className="max-w-2xl">
           <motion.p
             variants={reveal}
-            className="text-xs font-bold uppercase tracking-[0.16em] text-[#B91C1C]"
+            className="text-sm font-semibold text-[#FFE9EC]"
           >
             Be there when it matters
           </motion.p>
           <motion.h2
             variants={reveal}
             id="join-donors-title"
-            className="mt-2 text-2xl font-bold tracking-tight text-[#0F172A] sm:text-3xl"
+            className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl"
           >
             Become part of a community that gives hope.
           </motion.h2>
           <motion.p
             variants={reveal}
-            className="mt-2 text-sm leading-6 text-slate-600"
+            className="mt-2 text-sm leading-6 text-white/85"
           >
             Create a donor profile and let people find you when they need your
             blood group.
           </motion.p>
         </div>
         <MagneticLink href="/register">
-          Become a donor <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          Become a donor{" "}
+          <ArrowRight
+            className="h-4 w-4 transition-transform group-hover:translate-x-1"
+            aria-hidden="true"
+          />
         </MagneticLink>
       </motion.div>
     </motion.section>
@@ -1069,7 +1176,7 @@ function MagneticLink({
     >
       <Link
         href={href}
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-md bg-[#DC2626] px-5 text-sm font-semibold text-white transition-colors hover:bg-[#B91C1C] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626] focus-visible:ring-offset-2 motion-reduce:transition-none"
+        className="group inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 text-sm font-semibold text-[#7A0A1E] shadow-lg transition-colors hover:bg-[#FFE9EC] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#E7000B] motion-reduce:transition-none"
       >
         {children}
       </Link>
@@ -1092,13 +1199,13 @@ function Faq({ question, answer }: { question: string; answer: string }) {
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((value) => !value)}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#DC2626]"
+        className="flex w-full cursor-pointer items-center justify-between gap-4 py-4 text-left text-sm font-semibold text-[#0F172A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B]"
       >
         <span>{question}</span>
         <motion.span
           animate={{ rotate: open ? 45 : 0 }}
           transition={{ duration: reduceMotion ? 0 : 0.28, ease }}
-          className="text-xl font-normal text-[#DC2626]"
+          className="text-xl font-normal text-[#E7000B]"
           aria-hidden="true"
         >
           +
@@ -1198,9 +1305,13 @@ function FooterLinks({
           <motion.li key={href} variants={reveal}>
             <Link
               href={href}
-              className="text-sm text-slate-600 transition-colors hover:text-[#B91C1C]"
+              className="group relative text-sm text-slate-600 transition-colors hover:text-[#7A0A1E]"
             >
               {label}
+              <span
+                aria-hidden="true"
+                className="absolute -bottom-0.5 left-0 h-px w-0 bg-[#E7000B] transition-[width] duration-300 group-hover:w-full"
+              />
             </Link>
           </motion.li>
         ))}

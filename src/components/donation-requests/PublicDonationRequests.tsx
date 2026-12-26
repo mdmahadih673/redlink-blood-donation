@@ -17,7 +17,7 @@ import {
   X,
 } from "lucide-react";
 import type { PublicDonationRequestsResponse } from "@/types/donation-request";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getPublicDonationRequests } from "@/lib/fetching/donation-requests/donation-requests";
 import {
   AnimatePresence,
   motion,
@@ -27,7 +27,6 @@ import {
   useTransform,
 } from "framer-motion";
 
-const api = API_BASE_URL;
 const groups = ["", "A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const groupLabel = (group: string) => group || "All";
 const control =
@@ -135,14 +134,11 @@ export default function PublicDonationRequests() {
         if (search.trim()) query.set("search", search.trim());
         if (bloodGroup) query.set("bloodGroup", bloodGroup);
         try {
-          const response = await fetch(
-            `${api}/api/v1/donation-requests/public?${query}`,
-            {
+          const response = await getPublicDonationRequests(query.toString(), {
               signal: controller.signal,
               cache: "no-store",
               credentials: "omit",
-            },
-          );
+            });
           const body = await response.json();
           if (!response.ok)
             throw new Error(

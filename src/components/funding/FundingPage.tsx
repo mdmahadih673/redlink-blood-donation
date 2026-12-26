@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -17,7 +16,8 @@ import {
 import { toast } from "sonner";
 import type { FundingResponse, MyDonationDetails } from "@/types/funding";
 import { formatMoney } from "@/lib/money";
-import { API_BASE_URL } from "@/lib/api-config";
+import { createFundingCheckout, getFundingLeaderboard, getFundings, getMyFundingDetails } from "@/lib/fetching/funding/funding";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import {
   AnimatePresence,
   motion,
@@ -27,7 +27,6 @@ import {
   useTransform,
 } from "framer-motion";
 
-const api = API_BASE_URL;
 const donationPurposes = [
   "General Donation",
   "Emergency Blood Support",
@@ -94,7 +93,7 @@ export default function FundingPage({
 
   useEffect(() => {
     const controller = new AbortController();
-    apiFetch(`${api}/api/v1/fundings/leaderboard`, {
+    getFundingLeaderboard({
       credentials: "include",
       cache: "no-store",
       signal: controller.signal,
@@ -142,14 +141,11 @@ export default function FundingPage({
       setLoading(true);
       setError(null);
       try {
-        const response = await apiFetch(
-          `${api}/api/v1/fundings?page=${page}&limit=5${mine ? "&mine=true" : ""}`,
-          {
+        const response = await getFundings(`page=${page}&limit=5${mine ? "&mine=true" : ""}`, {
             credentials: "include",
             cache: "no-store",
             signal,
-          },
-        );
+          });
         const body = await response.json();
         if (!response.ok)
           throw new Error(body.message || "Unable to load contributions.");
@@ -184,7 +180,7 @@ export default function FundingPage({
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);
-    apiFetch(`${api}/api/v1/fundings/mine/${encodeURIComponent(detailsId)}`, {
+    getMyFundingDetails(detailsId, {
       credentials: "include",
       cache: "no-store",
       signal: controller.signal,
@@ -225,20 +221,12 @@ export default function FundingPage({
     setSubmitting(true);
     try {
       requestId.current ??= crypto.randomUUID();
-      const response = await apiFetch(
-        `${api}/api/v1/fundings/create-checkout-session`,
-        {
-          method: "POST",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
+      const response = await createFundingCheckout({
             amount: cents,
             currency: "usd",
             requestId: requestId.current,
             purpose,
-          }),
-        },
-      );
+          });
       const body = await response.json();
       if (response.status === 409) requestId.current = null;
       if (!response.ok)
@@ -1028,16 +1016,7 @@ export default function FundingPage({
               </button>
             </div>
             {detailsLoading ? (
-              <div
-                className="mt-6 flex items-center gap-2 text-sm text-slate-600"
-                role="status"
-              >
-                <LoaderCircle
-                  size={17}
-                  className="animate-spin motion-reduce:animate-none"
-                />{" "}
-                Loading donation details…
-              </div>
+              <SkeletonRegion label="Loading donation details" className="mt-5 divide-y divide-slate-100 rounded-xl bg-slate-50 px-4">{Array.from({ length: 7 }, (_, row) => <div key={row} className="flex justify-between gap-4 py-3"><Skeleton className="h-3 w-28" /><Skeleton className="h-3 w-40" /></div>)}</SkeletonRegion>
             ) : detailsError ? (
               <div
                 className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800"

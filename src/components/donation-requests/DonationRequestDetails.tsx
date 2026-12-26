@@ -1,15 +1,13 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, LoaderCircle, X } from "lucide-react";
+import { ArrowLeft, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
 import type { PublicDonationRequest } from "@/types/donation-request";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { confirmDonation, getDonationRequest } from "@/lib/fetching/donation-requests/donation-requests";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 type Details = PublicDonationRequest & { hospitalName?: string; requesterId?: string; donorName?: string | null; donorEmail?: string | null; donorPhone?: string | null };
 
 export default function DonationRequestDetails({ id }: { id: string }) {
@@ -27,7 +25,7 @@ export default function DonationRequestDetails({ id }: { id: string }) {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/donation-requests/${id}`, {
+      const response = await getDonationRequest(id, {
         credentials: "include", cache: "no-store", signal,
       });
       const body = await response.json();
@@ -59,10 +57,9 @@ export default function DonationRequestDetails({ id }: { id: string }) {
     setConfirming(true);
     setConfirmError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/donation-requests/${id}/donate`, {
-        method: "POST", credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ donorPhone: donorPhone.trim(), sharePhone: phoneSharingConfirmed }),
+      const response = await confirmDonation(id, {
+        donorPhone: donorPhone.trim(),
+        sharePhone: phoneSharingConfirmed,
       });
       const body = await response.json();
       if (!response.ok) throw new Error(body.message || "Could not confirm donation.");
@@ -82,7 +79,7 @@ export default function DonationRequestDetails({ id }: { id: string }) {
     <main className="min-h-screen bg-[#F7F8FA] px-4 py-10 text-[#0F172A] sm:px-6">
       <div className="mx-auto max-w-2xl">
         <Link href="/donation-requests" className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 hover:text-[#DC2626]"><ArrowLeft className="h-4 w-4" />Back to requests</Link>
-        {loading || isPending ? <p role="status" className="mt-8 text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading request…</p>
+        {loading || isPending ? <SkeletonRegion label="Loading donation request" className="mt-8 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-6 w-48" /><Skeleton className="mt-4 h-4 w-3/4" /><Skeleton className="mt-3 h-4 w-2/3" /><Skeleton className="mt-6 h-36 rounded-xl" /><Skeleton className="mt-5 h-10 w-36 rounded-xl" /></SkeletonRegion>
           : error ? <div role="alert" className="mt-6 rounded-xl bg-rose-50 p-4 text-sm text-rose-800">{error} <button onClick={() => void load()} className="font-semibold underline">Retry</button></div>
           : !request || !session ? <p className="mt-6 text-sm text-slate-500">Sign in to view request details.</p>
           : <article className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">

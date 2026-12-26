@@ -1,6 +1,5 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getAdminUsers, updateAdminUserRole, updateAdminUserStatus } from "@/lib/fetching/admin/users";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -9,6 +8,7 @@ import { toast } from "sonner";
 import type { UserRole, UserStatus } from "@/types/user";
 import { isEmailSearch } from "@/lib/query-string";
 import { buildAdminUsersQuery, normalizeAdminUserStatus } from "@/lib/admin-user-query.mjs";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface AdminUser {
   id: string;
@@ -87,8 +87,7 @@ export default function UserManagementPage() {
         status,
       });
 
-      const api = API_BASE_URL;
-      const response = await apiFetch(`${api}/api/v1/admin/users?${params}`, {
+      const response = await getAdminUsers(params.toString(), {
         credentials: "include",
         cache: "no-store",
       });
@@ -124,16 +123,7 @@ export default function UserManagementPage() {
     setSavingId(user.id);
 
     try {
-      const api = API_BASE_URL;
-      const response = await apiFetch(
-        `${api}/api/v1/admin/users/${user.id}/role`,
-        {
-          method: "PATCH",
-          credentials: "include",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ role }),
-        },
-      );
+      const response = await updateAdminUserRole(user.id, role);
       const body = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -156,12 +146,7 @@ export default function UserManagementPage() {
     setSavingId(user.id);
 
     try {
-      const response = await apiFetch(`${API_BASE_URL}/api/v1/admin/users/${user.id}/status`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus }),
-      });
+      const response = await updateAdminUserStatus(user.id, nextStatus);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Unable to update user status.");
 
@@ -239,15 +224,7 @@ export default function UserManagementPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan={5}
-                    className="px-4 py-12 text-center text-slate-500"
-                  >
-                    <LoaderCircle className="mx-auto h-5 w-5 animate-spin text-[#DC2626]" />
-                    Loading users…
-                  </td>
-                </tr>
+                Array.from({ length: 6 }, (_, row) => <tr key={row}><td className="px-4 py-4"><div className="flex items-center gap-3"><Skeleton className="h-9 w-9 rounded-full" /><div><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /></div></div></td><td className="px-4 py-4"><Skeleton className="h-4 w-10" /></td><td className="px-4 py-4"><Skeleton className="h-4 w-28" /></td><td className="px-4 py-4"><Skeleton className="h-6 w-16 rounded-full" /></td><td className="px-4 py-4"><Skeleton className="h-6 w-20 rounded-full" /></td></tr>)
               ) : data?.users.length ? (
                 data.users.map((user) => (
                   <tr key={user.id} className="transition hover:bg-slate-50/70">

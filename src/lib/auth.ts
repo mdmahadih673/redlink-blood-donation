@@ -3,7 +3,6 @@ import { APIError } from "better-auth/api";
 import { MongoClient, ObjectId } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
-import { isDemoEmail } from "./demo-accounts.mjs";
 import { createMongoConnection } from "./mongo-connection.mjs";
 
 const configuredAuthUrl =
@@ -144,9 +143,6 @@ export const auth = betterAuth({
               message: "Upload your avatar before creating your account.",
             });
           }
-          if (process.env.NODE_ENV !== "development" && isDemoEmail(user.email)) {
-            throw new APIError("FORBIDDEN", { message: "Demo accounts are unavailable" });
-          }
         },
       },
     },
@@ -160,9 +156,6 @@ export const auth = betterAuth({
           const user = await db
             .collection<{ id?: string; status?: string; email?: string }>("users")
             .findOne({ $or: filters });
-          if (process.env.NODE_ENV !== "development" && isDemoEmail(user?.email)) {
-            throw new APIError("FORBIDDEN", { message: "Demo accounts are unavailable" });
-          }
           if (user?.status === "blocked") {
             throw new APIError("FORBIDDEN", {
               message: "Your account has been blocked",

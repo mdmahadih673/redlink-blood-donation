@@ -3,7 +3,7 @@ import { test } from "node:test";
 import {
   uploadAvatarToImageBB,
   validateAvatarFile,
-} from "../src/lib/image-upload.ts";
+} from "../src/lib/fetching/users/avatar.ts";
 
 const maxAvatarSize = 2 * 1024 * 1024;
 

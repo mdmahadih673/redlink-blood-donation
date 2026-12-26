@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -8,13 +7,13 @@ import {
   Clock3,
   CircleAlert,
   Heart,
-  LoaderCircle,
   X,
 } from "lucide-react";
 import { formatMoney } from "@/lib/money";
 import type { PaymentStatus } from "@/types/payment";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getFundingCheckoutStatus } from "@/lib/fetching/funding/funding";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 type PaymentDetails = {
   status: PaymentStatus;
@@ -24,7 +23,6 @@ type PaymentDetails = {
   paymentDate: string;
 };
 
-const api = API_BASE_URL;
 
 export default function PaymentResult({ sessionId }: { sessionId?: string }) {
   const [payment, setPayment] = useState<PaymentDetails | null>(null);
@@ -42,14 +40,11 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
       setLoading(true);
       setError(null);
       try {
-        const response = await apiFetch(
-          `${api}/api/v1/fundings/checkout/${encodeURIComponent(sessionId!)}`,
-          {
+        const response = await getFundingCheckoutStatus(sessionId!, {
             credentials: "include",
             cache: "no-store",
             signal: controller.signal,
-          },
-        );
+          });
         const body = await response.json();
         if (!response.ok)
           throw new Error(body.message || "Unable to verify payment.");
@@ -127,13 +122,7 @@ export default function PaymentResult({ sessionId }: { sessionId?: string }) {
         aria-live="polite"
       >
         {displayedLoading && !payment ? (
-          <div className="flex items-center gap-3 text-slate-600">
-            <LoaderCircle
-              className="animate-spin motion-reduce:animate-none"
-              size={20}
-            />{" "}
-            Verifying payment…
-          </div>
+          <SkeletonRegion label="Verifying payment" className="space-y-4"><Skeleton className="h-8 w-48" /><Skeleton className="h-4 w-64 max-w-full" /><div className="mt-6 space-y-4 rounded-xl bg-slate-50 p-4">{[0, 1, 2, 3].map((row) => <div key={row} className="flex justify-between gap-4"><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-32" /></div>)}</div></SkeletonRegion>
         ) : (
           <>
             <Icon

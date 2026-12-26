@@ -42,8 +42,8 @@ The client runs at `http://localhost:3000`. The API defaults to `http://localhos
 | `NEXT_PUBLIC_API_URL` | Production | Public Express API origin, e.g. `https://your-api.example.com`. Must be HTTPS in production. |
 | `BETTER_AUTH_URL` | Production | This app's public origin, e.g. `https://redlinkclient.vercel.app`; locally use `http://localhost:3000`. |
 | `BETTER_AUTH_SECRET` | Yes | Private Better Auth signing secret, e.g. `<long-random-secret>`. Keep server-side. |
-| `MONGODB_URL` | Yes | MongoDB connection string, e.g. `mongodb+srv://<user>:<password>@<cluster>/<database>`. |
-| `MONGODB_NAME` | Yes | MongoDB database name, e.g. `<database-name>`. |
+| `MONGODB_URL` | Yes | MongoDB connection string. Local defaults use `mongodb://127.0.0.1:27017`; production must use its separately configured managed URI. |
+| `MONGODB_NAME` | Yes | Local defaults use the isolated `redlink-blood-donation-dev` database; production must use its separately configured database name. |
 | `NEXT_PUBLIC_IMAGEBB_API_KEY` | For avatar uploads | ImageBB browser upload key, e.g. `<imagebb-api-key>`. This `NEXT_PUBLIC_` value is visible to users. |
 | `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | For Stripe payments | Stripe publishable key, e.g. `pk_test_<publishable-key>`. This `NEXT_PUBLIC_` value is visible to users. |
 | `GITHUB_CLIENT_ID` | Optional | GitHub OAuth client ID, e.g. `<github-client-id>`. |

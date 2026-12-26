@@ -19,9 +19,9 @@ import {
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
+import { signUpWithEmail } from "@/lib/fetching/auth/auth";
 import { getGoogleAuthErrorMessage } from "@/lib/google-oauth.mjs";
-import { uploadAvatarToImageBB, validateAvatarFile } from "@/lib/image-upload";
+import { uploadAvatarToImageBB, validateAvatarFile } from "@/lib/fetching/users/avatar";
 import { BLOOD_GROUPS, DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import {
   authAlertVariants,
@@ -144,7 +144,7 @@ export function SignUpForm() {
         image: hostedAvatarUrl,
       };
 
-      const { error } = await authClient.signUp.email(payload);
+      const { error } = await signUpWithEmail(payload);
 
       if (error) {
         const msg =

@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LayoutDashboard, Loader2, LogOut, Menu, User, X } from "lucide-react";
 import { toast } from "sonner";
 import { authClient } from "@/lib/auth-client";
+import { signOutRequest } from "@/lib/fetching/auth/auth";
 import { NavigationItem } from "./NavigationItem";
 import { UserProfileDropdown } from "./UserProfileDropdown";
 import { LiquidHoverLayer } from "./LiquidHoverLayer";
@@ -37,7 +38,7 @@ export function Navbar({ visible = true }: NavbarProps) {
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      const { error } = await authClient.signOut();
+      const { error } = await signOutRequest();
       if (error) {
         throw error;
       }

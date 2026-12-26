@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
@@ -20,13 +19,12 @@ import {
   Users,
   ClipboardList,
   UserRound,
-  Loader2,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { signOutRequest } from "@/lib/fetching/auth/auth";
 import { toast } from "sonner";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { listAdminNotifications, markAdminNotificationRead, markAllAdminNotificationsRead } from "@/lib/fetching/admin/notifications";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 interface AdminNotification {
   id: string;
@@ -95,7 +93,7 @@ export default function AdminLayoutClient({
       if (showLoading) setNotificationsLoading(true);
       setNotificationsError(null);
       try {
-        const response = await apiFetch(`${api}/api/v1/admin/notifications?limit=8`, {
+        const response = await listAdminNotifications({
           credentials: "include",
           cache: "no-store",
           signal: controller.signal,
@@ -134,10 +132,7 @@ export default function AdminLayoutClient({
     setMarkingAllRead(true);
     setNotificationsError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/admin/notifications/read-all`, {
-        method: "PATCH",
-        credentials: "include",
-      });
+      const response = await markAllAdminNotificationsRead();
       const body = (await response.json()) as { message?: string };
       if (!response.ok) {
         throw new Error(body.message || "Could not mark notifications as read.");
@@ -161,10 +156,7 @@ export default function AdminLayoutClient({
   const openAdminNotification = async (notification: AdminNotification) => {
     try {
       if (!notification.readAt) {
-        const response = await apiFetch(
-          `${api}/api/v1/admin/notifications/${notification.id}/read`,
-          { method: "PATCH", credentials: "include" },
-        );
+        const response = await markAdminNotificationRead(notification.id);
         if (!response.ok) {
           const body = (await response.json()) as { message?: string };
           throw new Error(body.message || "Could not mark notification as read.");
@@ -224,7 +216,7 @@ export default function AdminLayoutClient({
     if (isSigningOut) return;
     setIsSigningOut(true);
     try {
-      const { error } = await authClient.signOut();
+      const { error } = await signOutRequest();
       if (error) {
         toast.error("Failed to sign out. Please try again.");
         return;
@@ -391,13 +383,7 @@ export default function AdminLayoutClient({
                     </div>
                     <div className="max-h-[min(26rem,70vh)] overflow-y-auto p-2">
                       {notificationsLoading ? (
-                        <div
-                          role="status"
-                          className="flex min-h-24 items-center justify-center gap-2 text-xs text-slate-500"
-                        >
-                          <Loader2 className="h-4 w-4 animate-spin" />
-                          Loading notifications…
-                        </div>
+                        <SkeletonRegion label="Loading notifications" className="space-y-3 p-2">{[0, 1, 2].map((row) => <div key={row} className="flex gap-2 rounded-lg px-3 py-2.5"><Skeleton className="mt-1 h-2 w-2 shrink-0 rounded-full" /><div className="flex-1"><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-full" /><Skeleton className="mt-2 h-2 w-20" /></div></div>)}</SkeletonRegion>
                       ) : notificationsError ? (
                         <div className="p-3 text-xs text-rose-700" role="alert">
                           <p>{notificationsError}</p>

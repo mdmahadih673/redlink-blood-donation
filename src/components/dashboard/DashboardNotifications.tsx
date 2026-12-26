@@ -1,14 +1,12 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bell, LoaderCircle } from "lucide-react";
+import { Bell } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { getUserNotifications, markAllUserNotificationsRead, markUserNotificationRead } from "@/lib/fetching/notifications/notifications";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 interface DashboardNotification {
   id: string;
@@ -37,7 +35,7 @@ export default function DashboardNotifications() {
     if (showLoading) setLoading(true);
     setError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/notifications?limit=8`, {
+      const response = await getUserNotifications({
         credentials: "include",
         cache: "no-store",
         signal,
@@ -73,10 +71,7 @@ export default function DashboardNotifications() {
     setMarking(true);
     setError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/notifications/read-all`, {
-        method: "PATCH",
-        credentials: "include",
-      });
+      const response = await markAllUserNotificationsRead();
       const body = await response.json() as { message?: string };
       if (!response.ok) throw new Error(body.message || "Could not mark notifications as read.");
       const now = new Date().toISOString();
@@ -92,10 +87,7 @@ export default function DashboardNotifications() {
   async function openNotification(item: DashboardNotification) {
     if (!item.readAt) {
       try {
-        const response = await apiFetch(`${api}/api/v1/notifications/${item.id}/read`, {
-          method: "PATCH",
-          credentials: "include",
-        });
+        const response = await markUserNotificationRead(item.id);
         if (!response.ok) {
           const body = await response.json() as { message?: string };
           throw new Error(body.message || "Could not mark notification as read.");
@@ -139,7 +131,7 @@ export default function DashboardNotifications() {
               <button type="button" disabled={!unreadCount || marking} onClick={() => void markAllRead()} className="rounded-md px-2 py-1 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] disabled:cursor-not-allowed disabled:opacity-40">{marking ? "Marking…" : "Mark all read"}</button>
             </div>
             <div className="max-h-[min(26rem,70vh)] overflow-y-auto p-2">
-              {loading ? <div role="status" className="flex min-h-24 items-center justify-center gap-2 text-xs text-slate-500"><LoaderCircle className="h-4 w-4 animate-spin" />Loading notifications…</div>
+              {loading ? <SkeletonRegion label="Loading notifications" className="space-y-3 p-2">{[0, 1, 2].map((row) => <div key={row} className="flex gap-2 rounded-lg px-3 py-2.5"><Skeleton className="mt-1 h-2 w-2 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-full" /><Skeleton className="mt-2 h-2 w-20" /></div></div>)}</SkeletonRegion>
                 : error ? <div role="alert" className="p-3 text-xs text-rose-700">{error}<button type="button" onClick={() => setRefresh((value) => value + 1)} className="ml-2 font-semibold underline">Try again</button></div>
                   : items.length === 0 ? <p className="px-3 py-8 text-center text-xs text-slate-500">You’re all caught up.</p>
                     : <div className="space-y-1">{items.map((item) => <button key={item.id} type="button" onClick={() => void openNotification(item)} className={`block w-full rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[#FEF2F2] ${item.readAt ? "text-slate-600" : "bg-slate-50 text-slate-900"}`}><span className="flex items-start gap-2"><span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${item.readAt ? "bg-transparent" : "bg-[#DC2626]"}`} /><span className="min-w-0 flex-1"><span className="block text-xs font-semibold">{item.title}</span><span className="mt-1 block text-xs leading-5 text-slate-500">{item.message}</span><time dateTime={item.createdAt} className="mt-1 block text-[10px] text-slate-400">{new Date(item.createdAt).toLocaleString()}</time></span></span></button>)}</div>}

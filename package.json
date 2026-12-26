@@ -12,8 +12,10 @@
     "test:dashboard-routing": "node --test tests/dashboard-routing.test.mjs",
     "test:admin-user-query": "node --test tests/admin-user-query.test.mjs",
     "test:image-upload": "node --test tests/image-upload.test.mjs",
+    "test:admin-profile": "node --test tests/admin-profile.test.mjs",
+    "test:admin-settings": "node --test tests/admin-settings.test.mjs",
+    "test:database-isolation": "node --test tests/database-isolation.test.mjs",
     "typecheck": "tsc --noEmit",
-    "seed:demo": "node --env-file=.env scripts/seed-demo-users.mjs",
     "lint": "eslint",
     "format": "prettier --write \"src/**/*.{ts,tsx}\""
   },

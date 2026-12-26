@@ -1,9 +1,7 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
-
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CreditCard, Info, LoaderCircle, Search, X } from "lucide-react";
+import { CreditCard, Info, Search, X } from "lucide-react";
 import type {
   AdminPaymentDetails,
   AdminPaymentsResponse,
@@ -11,9 +9,8 @@ import type {
 } from "@/types/payment";
 import { formatMoney } from "@/lib/money";
 import { isEmailSearch } from "@/lib/query-string";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { getAdminPayment, getAdminPayments } from "@/lib/fetching/admin/payments";
+import { SkeletonRegion, Skeleton } from "@/components/ui/skeleton";
 const statuses: PaymentStatus[] = [
   "pending",
   "processing",
@@ -88,14 +85,11 @@ export default function PaymentsPage() {
           });
           if (search.trim()) query.set("search", search.trim());
           if (status) query.set("status", status);
-          const response = await apiFetch(
-            `${api}/api/v1/admin/payments?${query}`,
-            {
-              credentials: "include",
-              cache: "no-store",
-              signal: controller.signal,
-            },
-          );
+          const response = await getAdminPayments(query.toString(), {
+            credentials: "include",
+            cache: "no-store",
+            signal: controller.signal,
+          });
           const body = await response.json();
           if (!response.ok)
             throw new Error(body.message || "Unable to load payments.");
@@ -125,7 +119,7 @@ export default function PaymentsPage() {
     setDetails(null);
     setDetailsError(null);
     setDetailsLoading(true);
-    apiFetch(`${api}/api/v1/admin/payments/${encodeURIComponent(selectedId)}`, {
+    getAdminPayment(selectedId, {
       credentials: "include",
       cache: "no-store",
       signal: controller.signal,
@@ -199,7 +193,7 @@ export default function PaymentsPage() {
       </div>
       <div className="mt-4 rounded-2xl border border-slate-200 bg-white">
         {loading ? (
-          <p className="p-5 text-sm text-slate-500">Loading payments…</p>
+          <SkeletonRegion label="Loading payments" className="divide-y divide-slate-100">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="flex flex-wrap items-center justify-between gap-3 p-4"><div><Skeleton className="h-4 w-36" /><Skeleton className="mt-2 h-3 w-48 max-w-full" /></div><div className="flex items-center gap-3"><Skeleton className="h-6 w-16 rounded-full" /><Skeleton className="h-4 w-20" /></div></div>)}</SkeletonRegion>
         ) : error ? (
           <p role="alert" className="p-5 text-sm text-red-700">
             {error}{" "}
@@ -298,7 +292,7 @@ export default function PaymentsPage() {
               </button>
             </div>
             {detailsLoading ? (
-              <div role="status" className="mt-6 flex items-center gap-2 text-sm text-slate-600"><LoaderCircle size={17} className="animate-spin motion-reduce:animate-none" /> Loading payment details…</div>
+              <SkeletonRegion label="Loading payment details" className="mt-5 divide-y divide-slate-100 rounded-xl bg-slate-50 px-4">{Array.from({ length: 8 }, (_, row) => <div key={row} className="flex justify-between gap-4 py-3"><Skeleton className="h-3 w-32" /><Skeleton className="h-3 w-40" /></div>)}</SkeletonRegion>
             ) : detailsError ? (
               <div role="alert" className="mt-5 rounded-xl bg-red-50 p-4 text-sm text-red-800">
                 <p>{detailsError}</p>

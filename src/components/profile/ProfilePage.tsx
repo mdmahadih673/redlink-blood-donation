@@ -18,6 +18,7 @@ import {
 import type { ReactNode } from "react";
 import { BLOOD_GROUPS, DISTRICTS } from "@/lib/locations";
 import type { EditableProfile, Profile } from "@/types/user";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 const inputClass =
   "mt-1.5 h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-[#0F172A] outline-none transition placeholder:text-slate-400 focus:border-[#DC2626] focus:ring-4 focus:ring-[#DC2626]/10 disabled:bg-slate-50 disabled:text-slate-500";
@@ -100,16 +101,7 @@ export default function ProfilePage(props: ProfilePageProps) {
 
   if (isPending) {
     return (
-      <main className="min-h-screen bg-[#F7F8FA] px-4 py-8 sm:px-6">
-        <div className="mx-auto max-w-6xl animate-pulse">
-          <div className="h-7 w-48 rounded bg-slate-200" />
-          <div className="mt-5 h-28 rounded-2xl bg-slate-200" />
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            <div className="h-48 rounded-2xl bg-slate-200" />
-            <div className="h-48 rounded-2xl bg-slate-200" />
-          </div>
-        </div>
-      </main>
+      <main className="min-h-screen bg-[#F7F8FA] px-4 py-8 sm:px-6"><SkeletonRegion label="Loading profile" className="mx-auto max-w-6xl"><Skeleton className="h-7 w-48" /><div className="mt-5 flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5"><Skeleton className="h-20 w-20 rounded-full" /><div className="flex-1"><Skeleton className="h-5 w-48" /><Skeleton className="mt-3 h-3 w-64 max-w-full" /></div></div><div className="mt-4 grid gap-3 md:grid-cols-2"><Skeleton className="h-48 rounded-2xl" /><Skeleton className="h-48 rounded-2xl" /></div></SkeletonRegion></main>
     );
   }
 

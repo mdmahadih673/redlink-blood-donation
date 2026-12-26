@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -22,6 +21,7 @@ import type {
   AdminDonationRequestStatus,
 } from "@/types/admin";
 import { Input } from "@/components/ui/input";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 import DonationRequestEditForm, { type DonationRequestEditValues } from "./DonationRequestEditForm";
 import {
   Select,
@@ -30,9 +30,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import {
+  deleteAdminDonationRequest,
+  getManagedDonationRequest,
+  getManagedDonationRequests,
+  updateAdminDonationRequest,
+  updateManagedDonationRequestStatus,
+} from "@/lib/fetching/admin/donation-requests";
 const bloodGroups = ["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"];
 const statusLabels: Record<AdminDonationRequestStatus, string> = {
   pending: "Pending",
@@ -74,7 +78,6 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
   const searchParams = useSearchParams();
   const queryString = searchParams.toString();
   const initialPage = Number(searchParams.get("page"));
-  const endpoint = `${api}/api/v1/${volunteer ? "" : "admin/"}donation-requests`;
   const [data, setData] = useState<AdminDonationRequestsResponse | null>(null);
   const [search, setSearch] = useState(searchParams.get("q") ?? "");
   const [status, setStatus] = useState(searchParams.get("status") ?? "");
@@ -132,7 +135,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
       if (search.trim()) query.set("search", search.trim());
       if (status) query.set("status", status);
       if (bloodGroup) query.set("bloodGroup", bloodGroup);
-      const response = await apiFetch(`${endpoint}?${query}`, {
+      const response = await getManagedDonationRequests(volunteer, query.toString(), {
         credentials: "include",
         cache: "no-store",
       });
@@ -146,14 +149,14 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     } finally {
       setLoading(false);
     }
-  }, [endpoint, page, pageSize, search, status, bloodGroup]);
+  }, [volunteer, page, pageSize, search, status, bloodGroup]);
 
   const loadVolunteerCounts = useCallback(async () => {
     if (!volunteer) return;
     try {
       const responses = await Promise.all([
-        apiFetch(`${endpoint}?page=1&limit=1&status=pending`, { credentials: "include", cache: "no-store" }),
-        apiFetch(`${endpoint}?page=1&limit=1&status=inprogress`, { credentials: "include", cache: "no-store" }),
+        getManagedDonationRequests(volunteer, "page=1&limit=1&status=pending", { credentials: "include", cache: "no-store" }),
+        getManagedDonationRequests(volunteer, "page=1&limit=1&status=inprogress", { credentials: "include", cache: "no-store" }),
       ]);
       const bodies = await Promise.all(responses.map(async (response) => {
         const body = await response.json().catch(() => ({}));
@@ -167,7 +170,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     } catch {
       setVolunteerCounts(null);
     }
-  }, [endpoint, volunteer]);
+  }, [volunteer]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void loadVolunteerCounts(), 0);
@@ -191,7 +194,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     setDetailsLoading(true);
     setDetails(request);
     try {
-      const response = await apiFetch(`${endpoint}/${request.id}`, {
+      const response = await getManagedDonationRequest(volunteer, request.id, {
         credentials: "include",
         cache: "no-store",
       });
@@ -217,12 +220,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     setSavingEdit(true);
     setEditError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/donation-requests/${details.id}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(values),
-      });
+      const response = await updateAdminDonationRequest(details.id, values);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Could not update donation request.");
       setDetails(body as AdminDonationRequestRecord);
@@ -242,12 +240,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     if (!next) return;
     setBusyId(request.id);
     try {
-      const response = await apiFetch(`${endpoint}/${request.id}/status`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: next }),
-      });
+      const response = await updateManagedDonationRequestStatus(volunteer, request.id, next);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Could not update request status.");
       toast.success(`Request marked ${statusLabels[next as AdminDonationRequestStatus].toLowerCase()}.`);
@@ -265,10 +258,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
     if (!deleteTarget) return;
     setDeleting(true);
     try {
-      const response = await apiFetch(`${api}/api/v1/admin/donation-requests/${deleteTarget.id}`, {
-        method: "DELETE",
-        credentials: "include",
-      });
+      const response = await deleteAdminDonationRequest(deleteTarget.id);
       const body = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(body.message || "Could not delete donation request.");
       toast.success("Donation request deleted.");
@@ -330,7 +320,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
           <table className="w-full table-fixed text-left text-sm">
             <thead className="bg-slate-50 text-[10px] font-bold uppercase tracking-[.13em] text-slate-500"><tr><th className="w-[58%] px-3 py-3 sm:px-4">Request / patient</th><th className="w-[15%] px-2 py-3 sm:px-4">Blood</th><th className="w-[17%] px-2 py-3 sm:px-4">Status</th><th className="w-[10%] px-2 py-3 sm:px-4">View</th></tr></thead>
             <tbody className="divide-y divide-slate-100">
-              {loading ? <tr><td colSpan={4} className="px-4 py-14 text-center text-sm text-slate-500"><LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin text-[#DC2626]" />Loading donation requests…</td></tr>
+              {loading ? Array.from({ length: 6 }, (_, row) => <tr key={row} aria-hidden="true"><td className="px-3 py-3 sm:px-4"><Skeleton className="h-4 w-32" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /><Skeleton className="mt-2 h-3 w-28" /></td><td className="px-2 py-3 sm:px-4"><Skeleton className="h-6 w-10 rounded-lg" /></td><td className="px-2 py-3 sm:px-4"><Skeleton className="h-5 w-16 rounded-full" /></td><td className="px-2 py-3 sm:px-4"><Skeleton className="h-8 w-8 rounded-lg" /></td></tr>)
                 : loadError ? <tr><td colSpan={4} className="px-4 py-12 text-center"><p className="text-sm text-rose-700">{loadError}</p><button onClick={() => void load()} className="mt-3 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold">Try again</button></td></tr>
                 : data?.requests.length ? data.requests.map((request, index) => (
                   <motion.tr key={request.id} initial={false} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduceMotion ? 0 : 0.18, delay: reduceMotion ? 0 : index * 0.02 }} className="hover:bg-slate-50/70">
@@ -353,7 +343,7 @@ export default function DonationRequestsPage({ volunteer = false }: { volunteer?
         {details && <motion.div className="fixed inset-0 z-[70] flex justify-end bg-slate-950/35" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) closeDetails(); }}>
           <motion.aside initial={{ x: 36, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ x: 36, opacity: 0 }} transition={{ duration: reduceMotion ? 0 : 0.2 }} className="h-full w-full max-w-xl overflow-y-auto bg-white p-5 shadow-2xl sm:p-7">
             <div className="flex items-start justify-between"><div><p className="text-xs font-semibold text-[#DC2626]">Donation request · #{details.id.slice(-8)}</p><h3 className="mt-1 text-xl font-bold">{isEditing ? "Edit request" : "Request details"}</h3></div><button onClick={closeDetails} disabled={savingEdit} aria-label="Close details" className="grid h-9 w-9 place-items-center rounded-lg hover:bg-slate-100"><X className="h-4 w-4" /></button></div>
-            {detailsLoading ? <div className="grid min-h-64 place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading details…</div> : isEditing && !volunteer ? <DonationRequestEditForm request={details} saving={savingEdit} error={editError} onCancel={() => { setIsEditing(false); setEditError(null); }} onSave={saveEdit} /> : <><div className="mt-5 flex items-center justify-between rounded-xl bg-[#FFF8F8] p-4"><div><p className="text-xs text-slate-500">Patient</p><p className="mt-1 font-semibold">{details.recipientName}</p></div><span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-[#B91C1C] shadow-sm">{details.bloodGroup}</span></div>
+            {detailsLoading ? <SkeletonRegion label="Loading request details" className="mt-5 space-y-4"><Skeleton className="h-16 rounded-xl" /><div className="grid gap-3 sm:grid-cols-2">{Array.from({ length: 8 }, (_, row) => <Skeleton key={row} className="h-16 rounded-xl" />)}</div><Skeleton className="h-12 rounded-xl" /></SkeletonRegion> : isEditing && !volunteer ? <DonationRequestEditForm request={details} saving={savingEdit} error={editError} onCancel={() => { setIsEditing(false); setEditError(null); }} onSave={saveEdit} /> : <><div className="mt-5 flex items-center justify-between rounded-xl bg-[#FFF8F8] p-4"><div><p className="text-xs text-slate-500">Patient</p><p className="mt-1 font-semibold">{details.recipientName}</p></div><span className="rounded-lg bg-white px-3 py-1.5 text-sm font-bold text-[#B91C1C] shadow-sm">{details.bloodGroup}</span></div>
               <div className="mt-5 grid gap-3 sm:grid-cols-2">{[["Requester", details.requesterName], ["Requester email", details.requesterEmail], ["District", details.recipientDistrict], ["Upazila", details.recipientUpazila], ["Hospital", details.hospitalName], ["Required date", `${formatDate(details.donationDate)} · ${details.donationTime}`], ["Created", formatDate(details.createdAt, true)], ["Updated", formatDate(details.updatedAt, true)], ["Assigned donor", details.donorName || "Not assigned"], ["Donor email", details.donorEmail || "—"]].map(([label, value]) => <div key={label} className="rounded-xl border border-slate-100 bg-slate-50/60 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{label}</p><p className="mt-1 break-words text-sm font-medium text-slate-700">{value || "—"}</p></div>)}</div>
               <div className="mt-3 rounded-xl border border-slate-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Full address</p><p className="mt-1 flex gap-2 text-sm text-slate-700"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#DC2626]" />{details.fullAddress || "—"}</p></div><div className="mt-3 rounded-xl border border-slate-100 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Request message</p><p className="mt-1 whitespace-pre-wrap text-sm leading-6 text-slate-700">{details.requestMessage || "—"}</p></div>
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 p-3"><div className="flex items-center gap-2 text-xs text-slate-500"><CalendarDays className="h-4 w-4" /><span>Status: <strong className="text-slate-700">{statusLabels[details.status]}</strong></span></div><div className="flex items-center gap-2">{statusChoices(details.status).length > 0 && <Select disabled={busyId === details.id} onValueChange={(value) => void updateStatus(details, String(value))}><SelectTrigger aria-label={`Update status for ${details.recipientName}`} className="h-8 w-36 border-slate-200 bg-white px-2 text-xs"><SelectValue placeholder={busyId === details.id ? "Saving…" : "Update status"} /></SelectTrigger><SelectContent>{statusChoices(details.status).map((next) => <SelectItem key={next} value={next}>{statusLabels[next]}</SelectItem>)}</SelectContent></Select>}{!volunteer && details.status === "pending" && <button type="button" onClick={() => { setEditError(null); setIsEditing(true); }} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"><Pencil className="h-3.5 w-3.5" />Edit request</button>}{!volunteer && details.status === "pending" && <button type="button" onClick={() => setDeleteTarget(details)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-rose-200 px-2.5 text-xs font-semibold text-rose-700 hover:bg-rose-50"><Trash2 className="h-3.5 w-3.5" />Delete request</button>}</div></div>

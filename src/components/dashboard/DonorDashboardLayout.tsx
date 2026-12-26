@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
+import { signOutRequest } from "@/lib/fetching/auth/auth";
 import { toast } from "sonner";
 import DashboardNotifications from "@/components/dashboard/DashboardNotifications";
 
@@ -55,7 +56,7 @@ export default function DonorDashboardLayout({ children, role = "donor" }: { chi
     if (signingOut) return;
     setSigningOut(true);
     try {
-      const { error } = await authClient.signOut();
+      const { error } = await signOutRequest();
       if (error) throw error;
       router.replace("/login");
       router.refresh();

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import Link from "next/link";
 import { Bot, LoaderCircle, MessageCircle, Minimize2, Send, X } from "lucide-react";
-import { API_BASE_URL } from "@/lib/api-config";
+import { streamChatResponse } from "@/lib/fetching/chat/chat";
 
 type ChatMessage = {
   role: "user" | "assistant";
@@ -22,7 +22,6 @@ type ChatDonor = {
   donationAvailability: boolean;
 };
 
-const API_URL = API_BASE_URL;
 const nowForChatTiming = () => performance.now();
 const SUGGESTIONS = [
   "Find available O+ donors in Dhaka",
@@ -208,12 +207,7 @@ export function ChatbotWidget() {
       controller.abort();
     }, 185_000);
     try {
-      const response = await fetch(`${API_URL}/api/v1/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message, history }),
-        signal: controller.signal,
-      });
+      const response = await streamChatResponse({ message, history }, controller.signal);
       if (!response.ok) {
         const result = (await response.json().catch(() => null)) as { message?: string } | null;
         throw new Error(result?.message || "Could not reach the RedLink assistant.");

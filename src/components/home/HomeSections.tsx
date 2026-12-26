@@ -50,14 +50,15 @@ import {
   Users,
 } from "lucide-react";
 import type { PublicDonationRequestsResponse } from "@/types/donation-request";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getPublicDonationRequests } from "@/lib/fetching/donation-requests/donation-requests";
+import { searchDonors } from "@/lib/fetching/donors/donors";
+import { submitContactMessage } from "@/lib/fetching/contact/contact";
 import {
   BLOOD_GROUPS,
   type PublicDonor,
   type PublicDonorsResponse,
 } from "@/types/donor";
 
-const api = API_BASE_URL;
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const sectionViewport = { once: true, amount: 0.18 } as const;
 const reveal = {
@@ -143,22 +144,22 @@ export function HomeSections() {
 
   useEffect(() => {
     const controller = new AbortController();
-    const load = async (url: string) => {
-      const response = await fetch(url, {
-        credentials: "omit",
-        cache: "no-store",
-        signal: controller.signal,
-      });
+    const load = async (request: Promise<Response>) => {
+      const response = await request;
       const body = await response.json();
       if (!response.ok) throw new Error("Unable to load public homepage data.");
       return body;
     };
 
+    const options: RequestInit = {
+        credentials: "omit",
+        cache: "no-store",
+        signal: controller.signal,
+    };
+
     Promise.allSettled([
-      load(`${api}/api/v1/donation-requests/public?page=1&limit=3`),
-      load(
-        `${api}/api/v1/users/search?page=1&limit=3&donationAvailability=true`,
-      ),
+      load(getPublicDonationRequests("page=1&limit=10", options)),
+      load(searchDonors("page=1&limit=3&donationAvailability=true", options)),
     ]).then(([requestResult, donorResult]) => {
       if (controller.signal.aborted) return;
       if (requestResult.status === "fulfilled") {
@@ -183,7 +184,8 @@ export function HomeSections() {
     setDonorsError(false);
     setRetry((value) => value + 1);
   };
-  const openRequests = requests?.requests.filter(requestIsStillOpen) ?? [];
+  const openRequests =
+    requests?.requests.filter(requestIsStillOpen).slice(0, 3) ?? [];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -719,12 +721,7 @@ function ContactSection() {
     setSending(true);
     setFeedback(null);
     try {
-      const response = await fetch(`${api}/api/v1/contact`, {
-        method: "POST",
-        credentials: "omit",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, message }),
-      });
+      const response = await submitContactMessage({ name, email, message });
       const result = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(

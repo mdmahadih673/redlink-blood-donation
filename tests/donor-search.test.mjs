@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { createDonorSearchUrl } from "../src/lib/donor-search-request.mjs";
+import { createDonorSearchUrl } from "../src/lib/fetching/donors/search-request.mjs";
 
 const baseUrl = "https://api.redlink.example";
 

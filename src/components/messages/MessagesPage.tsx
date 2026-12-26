@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -7,9 +6,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, Flag, LoaderCircle, MessageCircle, Send, ShieldBan, ShieldCheck } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import type { ConversationMessage, ConversationMessagesResponse, ConversationSummary } from "@/types/message";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getConversationMessages, getConversations, moderateConversation, sendConversationMessage } from "@/lib/fetching/messages/messages";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
-const api = API_BASE_URL;
 const control = "h-11 rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 outline-none focus:border-[#DC2626] focus:ring-2 focus:ring-[#DC2626]/10";
 
 function messageError(body: { message?: string }, fallback: string) {
@@ -65,7 +64,7 @@ export default function MessagesPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations`, { credentials: "include", cache: "no-store" });
+      const response = await getConversations({ credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load inbox."));
       setConversations(body.conversations as ConversationSummary[]);
@@ -87,7 +86,7 @@ export default function MessagesPage() {
   const refreshLatestMessages = useCallback(async (conversationId: string, appendLatest = false, throughPage = 1) => {
     const pages = appendLatest ? [1] : Array.from({ length: throughPage }, (_, index) => index + 1);
     const results = await Promise.all(pages.map(async (page) => {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations/${conversationId}/messages?page=${page}&limit=5`, { credentials: "include", cache: "no-store" });
+      const response = await getConversationMessages(conversationId, page, { credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load messages."));
       return body as ConversationMessagesResponse;
@@ -120,7 +119,7 @@ export default function MessagesPage() {
     if (!selectedId) return;
     const nextPage = messagePage + 1;
     try {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/messages?page=${nextPage}&limit=5`, { credentials: "include", cache: "no-store" });
+      const response = await getConversationMessages(selectedId, nextPage, { credentials: "include", cache: "no-store" });
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to load older messages."));
       const older = (body as ConversationMessagesResponse).messages;
@@ -138,9 +137,7 @@ export default function MessagesPage() {
     setSending(true);
     setMessageErrorText(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/messages`, {
-        method: "POST", credentials: "include", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: draft }),
-      });
+      const response = await sendConversationMessage(selectedId, draft);
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, "Unable to send message."));
       const message = body as ConversationMessage;
@@ -159,10 +156,7 @@ export default function MessagesPage() {
     setActionBusy(true);
     setActionError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations/${selectedId}/${action === "report" ? "report" : "block"}`, {
-        method: action === "unblock" ? "DELETE" : "POST", credentials: "include", headers: action === "report" ? { "Content-Type": "application/json" } : undefined,
-        ...(action === "report" ? { body: JSON.stringify({ reason: reportReason }) } : {}),
-      });
+      const response = await moderateConversation(selectedId, action, reportReason);
       const body = await response.json();
       if (!response.ok) throw new Error(messageError(body, `Unable to ${action} participant.`));
       setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, blockedByMe: action === "block" ? true : action === "unblock" ? false : item.blockedByMe } : item));
@@ -177,7 +171,7 @@ export default function MessagesPage() {
   const selected = conversations.find((item) => item.id === selectedId);
   const blocked = Boolean(selected?.blockedByMe || selected?.blockedByOther);
 
-  if (isPending) return <main className="mx-auto max-w-6xl px-4 py-10 text-sm text-slate-500">Loading inbox…</main>;
+  if (isPending) return <main className="mx-auto max-w-6xl px-4 py-10"><SkeletonRegion label="Loading inbox" className="grid h-[36rem] overflow-hidden rounded-2xl border border-slate-200 bg-white md:grid-cols-[20rem_1fr]"><div className="space-y-4 p-4">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="flex gap-3"><Skeleton className="h-10 w-10 rounded-full" /><div className="flex-1"><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-44" /></div></div>)}</div><div className="hidden space-y-4 p-5 md:block"><Skeleton className="h-14 w-2/3 rounded-2xl" /><Skeleton className="ml-auto h-14 w-3/4 rounded-2xl" /></div></SkeletonRegion></main>;
   if (!session?.user) return (
     <main className="mx-auto max-w-6xl px-4 py-12 text-center">
       <MessageCircle className="mx-auto h-9 w-9 text-red-600" />
@@ -195,7 +189,7 @@ export default function MessagesPage() {
         <div className="grid min-h-[560px] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:grid-cols-[280px_1fr]">
           <aside className={`${selectedId ? "hidden md:block" : "block"} border-b border-slate-200 md:border-b-0 md:border-r`}>
             <div className="border-b border-slate-100 px-4 py-3 font-semibold">Conversations</div>
-            {loading ? <p className="p-4 text-sm text-slate-500">Loading conversations…</p> : error ? <div role="alert" className="p-4 text-sm text-rose-700">{error}<button className="ml-2 underline" onClick={() => void loadConversations()}>Retry</button></div> : conversations.length === 0 ? <p className="p-5 text-sm text-slate-500">No conversations yet. Open a donor profile and choose Contact donor to start one.</p> : conversations.map((conversation) => (
+            {loading ? <SkeletonRegion label="Loading conversations" className="p-3">{[0, 1, 2, 3, 4].map((row) => <div key={row} className="flex items-center gap-3 border-b border-slate-100 px-2 py-3"><Skeleton className="h-10 w-10 shrink-0 rounded-full" /><div className="min-w-0 flex-1"><Skeleton className="h-3 w-32" /><Skeleton className="mt-2 h-3 w-44 max-w-full" /></div></div>)}</SkeletonRegion> : error ? <div role="alert" className="p-4 text-sm text-rose-700">{error}<button className="ml-2 underline" onClick={() => void loadConversations()}>Retry</button></div> : conversations.length === 0 ? <p className="p-5 text-sm text-slate-500">No conversations yet. Open a donor profile and choose Contact donor to start one.</p> : conversations.map((conversation) => (
               <button key={conversation.id} type="button" onClick={() => { setSelectedId(conversation.id); setMessagePage(1); }} className={`flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left transition hover:bg-slate-50 ${selectedId === conversation.id ? "bg-[#FEF2F2]" : ""}`}>
                 <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#FEF2F2] font-semibold text-red-700">{conversation.otherUser?.image ? <img src={conversation.otherUser.image} alt="" className="h-full w-full object-cover" /> : conversation.otherUser?.name.slice(0, 1).toUpperCase() ?? "?"}</span>
                 <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{conversation.otherUser?.name ?? "RedLink user"}</span><span className="block text-xs text-slate-500">{new Date(conversation.updatedAt).toLocaleString()}</span></span>
@@ -211,7 +205,7 @@ export default function MessagesPage() {
               {reportOpen && <form className="flex gap-2 border-b border-slate-100 p-3" onSubmit={(event) => { event.preventDefault(); void safetyAction("report"); }}><input className={`${control} min-w-0 flex-1`} value={reportReason} onChange={(event) => setReportReason(event.target.value)} minLength={5} maxLength={1000} required placeholder="Briefly explain the concern" /><button disabled={actionBusy} className="rounded-xl bg-amber-600 px-3 text-sm font-semibold text-white disabled:opacity-50">Report</button></form>}
               <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50/60 p-4 sm:p-5">
                 {messagePage < messageTotalPages && <button className="mx-auto block text-xs font-semibold text-slate-600 underline" onClick={() => void loadOlderMessages()}>Load older messages</button>}
-                {messagesLoading ? <div className="grid h-full place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />Loading messages…</div> : messageErrorText && messages.length === 0 ? <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{messageErrorText}</p> : messages.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No messages yet. Say hello to start the conversation.</p> : messages.map((message) => {
+                {messagesLoading ? <SkeletonRegion label="Loading messages" className="space-y-4 py-2">{[0, 1, 2, 3].map((row) => <div key={row} className={`flex ${row % 2 ? "justify-end" : "justify-start"}`}><Skeleton className={`h-16 w-3/4 max-w-sm rounded-2xl ${row % 2 ? "bg-rose-100" : "bg-white"}`} /></div>)}</SkeletonRegion> : messageErrorText && messages.length === 0 ? <p role="alert" className="rounded-lg bg-rose-50 p-3 text-sm text-rose-700">{messageErrorText}</p> : messages.length === 0 ? <p className="py-8 text-center text-sm text-slate-500">No messages yet. Say hello to start the conversation.</p> : messages.map((message) => {
                   const mine = message.senderId === session.user.id;
                   return <div key={message.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}><div className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 sm:max-w-[72%] ${mine ? "rounded-br-md bg-red-600 text-white" : "rounded-bl-md border border-slate-200 bg-white text-slate-800"}`}><p className="whitespace-pre-wrap break-words text-sm">{message.text}</p><time className={`mt-1 block text-right text-[10px] ${mine ? "text-red-100" : "text-slate-400"}`} dateTime={message.createdAt}>{new Date(message.createdAt).toLocaleString()}</time></div></div>;
                 })}

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import PaymentResult from "@/components/funding/PaymentResult";
 import { requireRoles } from "@/lib/route-access";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 type Props = { searchParams: Promise<{ session_id?: string }> };
 
@@ -12,7 +13,7 @@ async function PaymentContent({ searchParams }: Props) {
 
 export default function Page(props: Props) {
   return (
-    <Suspense fallback={<p className="p-8 text-sm text-slate-600">Loading payment…</p>}>
+    <Suspense fallback={<SkeletonRegion label="Loading payment" className="mx-auto max-w-xl px-4 py-10"><Skeleton className="h-80 rounded-3xl" /></SkeletonRegion>}>
       <PaymentContent {...props} />
     </Suspense>
   );

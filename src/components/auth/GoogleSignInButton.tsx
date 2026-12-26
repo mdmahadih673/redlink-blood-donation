@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
-import { authClient } from "@/lib/auth-client";
+import { signInWithSocialProvider } from "@/lib/fetching/auth/auth";
 import { googleSignInOptions } from "@/lib/google-oauth.mjs";
 
 type GoogleSignInButtonProps = {
@@ -21,7 +21,7 @@ export function GoogleSignInButton({
   const handleGoogleSignIn = async () => {
     setIsLoading(true);
     try {
-      const { error } = await authClient.signIn.social(
+      const { error } = await signInWithSocialProvider(
         googleSignInOptions(page),
       );
       if (error) {

@@ -1,13 +1,12 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, LoaderCircle, MapPin, RefreshCw } from "lucide-react";
+import { ArrowRight, CalendarDays, CheckCircle2, CircleDollarSign, ClipboardList, Clock3, MapPin, RefreshCw } from "lucide-react";
 import type { PublicDonationRequest, PublicDonationRequestsResponse } from "@/types/donation-request";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { getDonationRequests } from "@/lib/fetching/donation-requests/donation-requests";
+import { getTotalFunding } from "@/lib/fetching/funding/funding";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 
 interface VolunteerOverviewData {
   total: number;
@@ -48,13 +47,13 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
         "page=1&limit=1&status=done",
       ];
       const responses = await Promise.all(queries.map((query) =>
-        apiFetch(`${api}/api/v1/donation-requests?${query}`, {
+        getDonationRequests(query, {
           credentials: "include",
           cache: "no-store",
           signal,
         }),
       ));
-      const fundingResponse = await apiFetch(`${api}/api/v1/fundings/stats/total`, {
+      const fundingResponse = await getTotalFunding({
         credentials: "include",
         cache: "no-store",
         signal,
@@ -123,7 +122,7 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
           <article key={label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
             <span className={`grid h-9 w-9 place-items-center rounded-xl ${color}`}><Icon className="h-[18px] w-[18px]" /></span>
             <p className="mt-4 text-xs font-medium text-slate-500">{label}</p>
-            {loading ? <div className="mt-2 h-8 w-20 animate-pulse rounded bg-slate-100" /> : <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{money ? `$${(value / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value.toLocaleString()}</p>}
+            {loading ? <Skeleton className="mt-2 h-8 w-20" /> : <p className="mt-1 text-2xl font-bold tracking-tight text-slate-900">{money ? `$${(value / 100).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : value.toLocaleString()}</p>}
           </article>
         ))}
       </div>
@@ -139,7 +138,7 @@ export default function VolunteerDashboardOverview({ name }: { name: string }) {
           </Link>
         </div>
         {loading ? (
-          <div role="status" className="grid min-h-40 place-items-center text-sm text-slate-500"><LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" /> Loading requests…</div>
+          <SkeletonRegion label="Loading recent requests" className="divide-y divide-slate-100">{[0, 1, 2, 3].map((row) => <div key={row} className="flex items-center justify-between gap-4 px-5 py-4"><div className="min-w-0 flex-1"><Skeleton className="h-4 w-40" /><Skeleton className="mt-2 h-3 w-56 max-w-full" /></div><Skeleton className="h-6 w-12 rounded-lg" /></div>)}</SkeletonRegion>
         ) : data?.recentRequests.length ? (
           <div className="divide-y divide-slate-100">
             {data.recentRequests.map((request) => (

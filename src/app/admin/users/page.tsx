@@ -1,6 +1,5 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
-import { API_BASE_URL } from "@/lib/api-config";
+import { getAdminUsers, updateAdminUser } from "@/lib/fetching/admin/users";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
@@ -15,10 +14,11 @@ import {
 } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
-import { authClient } from "@/lib/auth-client";
+import { signUpWithEmail } from "@/lib/fetching/auth/auth";
 import { isEmailSearch } from "@/lib/query-string";
 import type { AdminUserRecord, AdminUsersResponse } from "@/types/admin";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const api = API_BASE_URL;
 export default function AdminUsersPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -99,7 +98,7 @@ export default function AdminUsersPage() {
       if (search.trim()) q.set("search", search.trim());
       if (status) q.set("status", status);
       if (role) q.set("role", role);
-      const r = await apiFetch(`${api}/api/v1/admin/users?${q}`, {
+      const r = await getAdminUsers(q.toString(), {
         credentials: "include",
         cache: "no-store",
       });
@@ -126,12 +125,7 @@ export default function AdminUsersPage() {
   ) => {
     setBusyId(user.id);
     try {
-      const r = await apiFetch(`${api}/api/v1/admin/users/${user.id}/${field}`, {
-        method: "PATCH",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ [field]: value }),
-      });
+      const r = await updateAdminUser(user.id, field, value);
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(body.message || "Update failed.");
       toast.success(`${field === "role" ? "Role" : "Status"} updated`);
@@ -146,7 +140,7 @@ export default function AdminUsersPage() {
     event.preventDefault();
     setCreating(true);
     try {
-      const { error } = await authClient.signUp.email({
+      const { error } = await signUpWithEmail({
         ...createForm,
         fetchOptions: { credentials: "omit" },
       });
@@ -271,15 +265,7 @@ export default function AdminUsersPage() {
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
-                <tr>
-                  <td
-                    colSpan={3}
-                    className="px-4 py-14 text-center text-sm text-slate-500"
-                  >
-                    <LoaderCircle className="mx-auto mb-2 h-5 w-5 animate-spin text-[#DC2626]" />
-                    Loading users…
-                  </td>
-                </tr>
+                Array.from({ length: 6 }, (_, row) => <tr key={row} aria-label="Loading users"><td className="px-4 py-4"><Skeleton className="h-4 w-36" /><Skeleton className="mt-2 h-3 w-48 max-w-full" /></td><td className="px-4 py-4"><Skeleton className="h-6 w-16 rounded-full" /></td><td className="px-4 py-4"><Skeleton className="h-6 w-20 rounded-full" /></td></tr>)
               ) : data?.users.length ? (
                 data.users.map((u, i) => (
                   <motion.tr

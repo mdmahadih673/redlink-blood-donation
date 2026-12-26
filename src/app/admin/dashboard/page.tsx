@@ -1,5 +1,4 @@
 "use client";
-import { apiFetch } from "@/lib/api-client";
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
@@ -9,7 +8,6 @@ import {
   CircleDollarSign,
   ClipboardList,
   HeartPulse,
-  LoaderCircle,
   RefreshCw,
   ShieldCheck,
   TrendingUp,
@@ -23,9 +21,8 @@ import type {
   AdminRequestTrends,
 } from "@/types/admin";
 import CountUp from "@/components/CountUp";
-import { API_BASE_URL } from "@/lib/api-config";
-
-const api = API_BASE_URL;
+import { getAdminDashboard, getAdminRequestTrends } from "@/lib/fetching/admin/admin";
+import { Skeleton, SkeletonRegion } from "@/components/ui/skeleton";
 const cards = [
   {
     label: "Total users",
@@ -74,7 +71,7 @@ export default function AdminDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/admin/dashboard`, {
+      const response = await getAdminDashboard({
         credentials: "include",
         cache: "no-store",
       });
@@ -105,14 +102,11 @@ export default function AdminDashboardPage() {
         setTrendsLoading(true);
         setTrendsError(null);
         try {
-          const response = await apiFetch(
-            `${api}/api/v1/admin/dashboard/request-trends?period=${trendPeriod}`,
-            {
+          const response = await getAdminRequestTrends(trendPeriod, {
               credentials: "include",
               cache: "no-store",
               signal: controller.signal,
-            },
-          );
+            });
           const body = await response.json();
           if (!response.ok) {
             throw new Error(body.message || "Could not load request trends.");
@@ -248,14 +242,14 @@ export default function AdminDashboardPage() {
           </label>
         </div>
         {trendsLoading ? (
-          <div role="status" className="mt-6 flex h-44 items-end gap-2">
+          <SkeletonRegion label="Loading request trends" className="mt-6 flex h-44 items-end gap-2">
             {Array.from({ length: trendPeriod === "daily" ? 14 : 12 }, (_, i) => (
-              <div
+              <Skeleton
                 key={i}
-                className="h-24 min-w-3 flex-1 animate-pulse rounded-t-md bg-slate-100"
+                className={`min-w-3 flex-1 rounded-t-md ${i % 4 === 0 ? "h-16" : i % 3 === 0 ? "h-28" : "h-20"}`}
               />
             ))}
-          </div>
+          </SkeletonRegion>
         ) : trendsError ? (
           <p role="alert" className="mt-6 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-700">
             {trendsError}
@@ -418,7 +412,7 @@ export default function AdminDashboardPage() {
             <HeartPulse className="h-4 w-4 text-[#DC2626]" />
           </div>
           {loading ? (
-            <LoaderCircle className="mt-8 h-5 w-5 animate-spin text-[#DC2626]" />
+            <SkeletonRegion label="Loading request statistics" className="mt-5 grid grid-cols-2 gap-3"><Skeleton className="h-20 rounded-xl" /><Skeleton className="h-20 rounded-xl" /><Skeleton className="col-span-2 h-11 rounded-xl" /></SkeletonRegion>
           ) : (
             <div className="mt-5 grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-amber-50 p-3">

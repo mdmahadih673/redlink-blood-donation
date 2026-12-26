@@ -19,9 +19,9 @@ import {
 } from "@/types/donor";
 import { DISTRICTS, DISTRICT_UPAZILAS } from "@/lib/locations";
 import { authClient } from "@/lib/auth-client";
-import { apiFetch } from "@/lib/api-client";
-import { API_BASE_URL } from "@/lib/api-config";
-import { createDonorSearchUrl } from "@/lib/donor-search-request.mjs";
+import { getPublicDonorProfile } from "@/lib/fetching/users/users";
+import { searchDonorsWithFilters, startDonorConversation } from "@/lib/fetching/donors/donors";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   AnimatePresence,
   motion,
@@ -31,7 +31,6 @@ import {
   useTransform,
 } from "framer-motion";
 
-const api = API_BASE_URL;
 const bloodGroupFilters = ["", ...BLOOD_GROUPS] as const;
 const control =
   "h-11 w-full rounded-xl border border-[#EAD8DB] bg-white px-3 text-sm text-[#3F0712] outline-none transition focus:border-[#E7000B] focus:ring-4 focus:ring-[#E7000B]/10 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400";
@@ -102,14 +101,11 @@ export default function DonorsDirectory() {
     setProfileLookupStatus("loading");
     void (async () => {
       try {
-        const response = await fetch(
-          `${api}/api/v1/users/search/${encodeURIComponent(sharedDonorId)}`,
-          {
+        const response = await getPublicDonorProfile(sharedDonorId, {
             credentials: "omit",
             cache: "no-store",
             signal: controller.signal,
-          },
-        );
+          });
         if (!response.ok) throw new Error("Donor profile not available");
         const donor = (await response.json()) as PublicDonor;
         if (!controller.signal.aborted) {
@@ -204,12 +200,7 @@ export default function DonorsDirectory() {
     setContacting(true);
     setContactError(null);
     try {
-      const response = await apiFetch(`${api}/api/v1/messages/conversations`, {
-        method: "POST",
-        credentials: "include",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ recipientId: selectedDonor.id }),
-      });
+      const response = await startDonorConversation(selectedDonor.id);
       const body = await response.json();
       if (!response.ok)
         throw new Error(
@@ -239,22 +230,21 @@ export default function DonorsDirectory() {
       async () => {
         setLoading(true);
         setError(null);
-        const requestUrl = createDonorSearchUrl(api, {
-          submitted: hasSearched,
-          page,
-          search,
-          bloodGroup,
-          district,
-          upazila,
-          availability,
-        });
-        if (!requestUrl) return;
         try {
-          const response = await fetch(requestUrl, {
+          const response = await searchDonorsWithFilters({
+            submitted: hasSearched,
+            page,
+            search,
+            bloodGroup,
+            district,
+            upazila,
+            availability,
+          }, {
             credentials: "omit",
             cache: "no-store",
             signal: controller.signal,
           });
+          if (!response) return;
           const body = await response.json();
           if (!response.ok)
             throw new Error(body.message || "Unable to load donors.");
@@ -393,7 +383,7 @@ export default function DonorsDirectory() {
             className="mb-4 rounded-xl border border-[#EAD8DB] bg-white px-4 py-3 text-sm text-[#68434A]"
           >
             {profileLookupStatus === "loading"
-              ? "Loading donor profile…"
+              ? <><Skeleton className="h-4 w-40" /><span className="sr-only">Loading donor profile…</span></>
               : "Donor profile: Not available."}
           </p>
         )}

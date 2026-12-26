@@ -552,7 +552,7 @@ export function HomeSections() {
               whileInView="visible"
               viewport={sectionViewport}
               variants={staggeredReveal}
-              className="space-y-3"
+              className="space-y-4"
             >
               <Faq
                 icon={<MessageCircleQuestion className="h-5 w-5" />}
@@ -1345,20 +1345,20 @@ function Faq({
       variants={reveal}
       whileHover={reduceMotion ? undefined : { y: -2 }}
       transition={{ duration: reduceMotion ? 0 : 0.22, ease }}
-      className={`group rounded-2xl border border-[#F3D9DC] border-l-4 bg-white p-4 shadow-[0_12px_30px_-24px_rgba(122,10,30,0.35)] transition-[border-color,box-shadow] duration-200 sm:p-5 ${open ? "border-l-[#7A0A1E] shadow-[0_18px_38px_-22px_rgba(122,10,30,0.27)]" : "border-l-transparent"}`}
+      className={`group rounded-2xl border border-[#F3D9DC] border-l-4 bg-white p-5 shadow-[0_12px_30px_-24px_rgba(122,10,30,0.35)] transition-[border-color,box-shadow] duration-200 sm:p-6 ${open ? "border-l-[#7A0A1E] shadow-[0_18px_38px_-22px_rgba(122,10,30,0.27)]" : "border-l-transparent"}`}
     >
       <button
         type="button"
         aria-expanded={open}
         aria-controls={panelId}
         onClick={onToggle}
-        className="flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl text-left text-sm font-semibold text-[#21151A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-4 focus-visible:ring-offset-white"
+        className="flex min-h-12 w-full cursor-pointer items-center justify-between gap-5 rounded-xl text-left text-sm font-semibold text-[#21151A] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E7000B] focus-visible:ring-offset-4 focus-visible:ring-offset-white"
       >
-        <span className="flex min-w-0 items-center gap-3">
+        <span className="flex min-w-0 items-center gap-4">
           <motion.span
             whileHover={reduceMotion ? undefined : { scale: 1.12 }}
             transition={{ duration: 0.18 }}
-            className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors ${open ? "bg-[#FFE9EC] text-[#7A0A1E]" : "bg-[#FFF4F5] text-[#7A0A1E] group-hover:bg-[#FFE9EC]"}`}
+            className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl transition-colors ${open ? "bg-[#FFE9EC] text-[#7A0A1E]" : "bg-[#FFF4F5] text-[#7A0A1E] group-hover:bg-[#FFE9EC]"}`}
           >
             {icon}
           </motion.span>
@@ -1389,7 +1389,7 @@ function Faq({
             transition={{ duration: reduceMotion ? 0 : 0.3, ease }}
             className="overflow-hidden"
           >
-            <p className="max-w-2xl pb-1 pl-[3.25rem] pr-4 pt-3 text-sm leading-6 text-[#68434A]">
+            <p className="max-w-2xl pb-2 pl-[3.75rem] pr-6 pt-4 text-sm leading-6 text-[#68434A]">
               {answer}
             </p>
           </motion.div>

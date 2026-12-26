@@ -171,7 +171,7 @@ The chatbot does not provide medical diagnoses or prescribe medication.
 | Backend | Node.js | Server runtime |
 | API Framework | Express.js | REST API |
 | Database | MongoDB | Persistent data storage |
-| ODM | Mongoose | Database modeling |
+| Database Driver | MongoDB Node.js driver | Database access |
 | Authentication | Better Auth | Authentication and sessions |
 | API Security | JWT / JWKS | Token verification |
 | Validation | Zod | Request validation |
@@ -191,15 +191,15 @@ RedLink follows a client-server architecture.
 ```mermaid
 flowchart TD
     A[User / Browser] --> B[Next.js Frontend]
-    B --> C[Better Auth]
+    B --> C[Better Auth in Next.js]
     B -->|Bearer JWT| D[Express Backend API]
-    C --> D
+    D -.->|JWKS lookup| C
     D --> E[Authentication Middleware]
     E --> F[Authorization / RBAC]
     F --> G[Controllers and Services]
     G --> H[(MongoDB)]
     G --> I[Stripe]
-    G --> J[ImageBB]
+    B --> J[ImageBB]
     G --> K[Resend]
     G --> L[Google Gemini]
     I -->|Webhook Events| D
@@ -279,29 +279,9 @@ redlink-blood-donation/
 ├── client/
 │   ├── src/
 │   │   ├── app/
-│   │   │   ├── admin/
-│   │   │   ├── dashboard/
-│   │   │   ├── donors/
-│   │   │   ├── donation-requests/
-│   │   │   ├── funding/
-│   │   │   └── ...
-│   │   │
 │   │   ├── components/
-│   │   ├── hooks/
 │   │   ├── lib/
 │   │   │   └── fetching/
-│   │   │       ├── admin/
-│   │   │       ├── auth/
-│   │   │       ├── chat/
-│   │   │       ├── contact/
-│   │   │       ├── core/
-│   │   │       ├── donation-requests/
-│   │   │       ├── donors/
-│   │   │       ├── funding/
-│   │   │       ├── messages/
-│   │   │       ├── notifications/
-│   │   │       └── users/
-│   │   │
 │   │   └── types/
 │   │
 │   ├── tests/
@@ -310,12 +290,10 @@ redlink-blood-donation/
 ├── server/
 │   ├── src/
 │   │   ├── config/
-│   │   ├── controllers/
 │   │   ├── middleware/
-│   │   ├── models/
+│   │   ├── modules/
 │   │   ├── routes/
-│   │   ├── services/
-│   │   └── types/
+│   │   └── server.ts
 │   │
 │   ├── tests/
 │   └── package.json
@@ -342,10 +320,6 @@ The `app/` directory contains application routes, layouts, and loading boundarie
 ### Components
 
 Reusable components are organized separately from route-level pages.
-
-### Hooks
-
-Custom React hooks handle reusable client-side behavior.
 
 ### Types
 
@@ -383,21 +357,9 @@ This approach keeps API communication separate from UI components.
 
 The backend is built with Express.js and TypeScript.
 
-### Routes
+### Modules
 
-Define API endpoints and connect middleware with controllers.
-
-### Controllers
-
-Handle HTTP requests and responses.
-
-### Services
-
-Contain business logic and coordinate application operations.
-
-### Models
-
-Define MongoDB schemas and database operations through Mongoose.
+Resource modules organize routes, controllers, services, and MongoDB operations by responsibility.
 
 ### Middleware
 
@@ -418,7 +380,7 @@ Contains application and external service configuration.
 
 MongoDB is used as the primary database.
 
-Mongoose manages application-level schemas and database operations.
+The server uses the MongoDB Node.js driver for database operations; Mongoose is not used.
 
 The application stores information related to:
 
@@ -498,12 +460,12 @@ API keys and private credentials must remain in server-side environment variable
 ### 1. Clone Repository
 
 ```bash
-git clone https://github.com/mdmahadi673/redlink-blood-donation.git
+git clone --recurse-submodules https://github.com/mdmahadih673/redlink-blood-donation.git
 
 cd redlink-blood-donation
 ```
 
-If the client is configured as a Git submodule:
+If the client submodule was not initialized during cloning:
 
 ```bash
 git submodule update --init --recursive
@@ -532,7 +494,8 @@ Create local environment files using the available `.env.example` files.
 PowerShell:
 
 ```powershell
-Copy-Item .env.example .env
+Copy-Item server/.env.example server/.env
+Copy-Item client/.env.example client/.env.local
 ```
 
 Configure the required environment variables before starting the applications.
@@ -553,20 +516,16 @@ Start the frontend and backend in separate terminals.
 
 The project uses environment variables for database access, authentication, API configuration, and external integrations.
 
-| Configuration | Purpose |
+| Variable | Purpose |
 |---|---|
-| MongoDB URI | Database connection |
-| Better Auth secret | Authentication security |
-| Better Auth URL | Authentication base URL |
-| Google Client ID | Google OAuth |
-| Google Client Secret | Google OAuth |
-| API Base URL | Frontend-to-backend communication |
-| Stripe Secret Key | Payment operations |
-| Stripe Webhook Secret | Webhook verification |
-| ImageBB API Key | Image uploads |
-| Resend API Key | Email delivery |
-| Contact Sender Email | Contact email sender |
-| Gemini API Key | AI chatbot |
+| `MONGODB_URL`, `MONGODB_NAME` | Database connection and database name |
+| `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL` | Authentication signing and public auth origin |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google OAuth |
+| `NEXT_PUBLIC_API_URL` | Frontend-to-backend API origin |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Payment operations and webhook verification |
+| `NEXT_PUBLIC_IMAGEBB_API_KEY` | Browser avatar uploads (public client key) |
+| `RESEND_API_KEY`, `CONTACT_FROM_EMAIL` | Contact email delivery |
+| `GEMINI_API_KEY`, `GEMINI_MODEL_PRIMARY`, `GEMINI_MODEL_SECONDARY` | AI chatbot and temporary model fallback |
 
 Refer to the actual `.env.example` files for exact variable names and requirements.
 
@@ -584,16 +543,23 @@ List the configured commands:
 npm run
 ```
 
-Common project operations include:
+Client commands (from `client/`):
 
 ```bash
-npm test
 npm run typecheck
 npm run lint
 npm run build
+node --test tests/*.test.mjs
 ```
 
-Run commands from the relevant package directory.
+Server commands (from `server/`):
+
+```bash
+npm run typecheck
+npm test
+npm run test:chat-safety
+npm run build
+```
 
 ---
 
@@ -634,7 +600,7 @@ RedLink follows several important security practices:
 - Recipient-scoped notifications and messaging.
 - Separation of development and production databases.
 
-Private credentials must never be exposed in client-side code or committed to Git.
+Private credentials must never be exposed in client-side code or committed to Git. Variables prefixed with `NEXT_PUBLIC_` are intentionally available to the browser and must not contain private credentials.
 
 ---
 
@@ -642,7 +608,7 @@ Private credentials must never be exposed in client-side code or committed to Gi
 
 ### Frontend
 
-**Platform:** Vercel
+**Platform:** Vercel (project root: `client/`)
 
 **Production URL:**
 
@@ -653,6 +619,8 @@ https://redlinkclient.vercel.app/
 **Production URL:**
 
 https://redlinkserver.vercel.app/
+
+The repository also includes a Render service blueprint in `render.yaml` with `server/` as its root directory. Use the hosting configuration selected for the deployed API and keep its environment variables separate from the client settings.
 
 Deployment requires correctly configured environment variables, database connectivity, authentication origins, OAuth callback URLs, and external service credentials.
 

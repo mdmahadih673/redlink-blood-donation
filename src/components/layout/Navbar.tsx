@@ -55,7 +55,7 @@ export function Navbar({ visible = true }: NavbarProps) {
 
   return (
     <header
-      className={`absolute inset-x-0 top-0 z-50 w-full bg-transparent transition-all duration-500 ease-out ${
+      className={`sticky top-0 inset-x-0 z-50 w-full bg-white/95 backdrop-blur-md transition-all duration-500 ease-out ${
         visible
           ? "translate-y-0 opacity-100"
           : "-translate-y-3 opacity-0 pointer-events-none"

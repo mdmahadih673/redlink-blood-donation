@@ -18,7 +18,7 @@ function AppShellContent({ children }: { children: ReactNode }) {
   return (
     <>
       <Navbar />
-      <div className="pt-16">{children}</div>
+      <div>{children}</div>
     </>
   );
 }
